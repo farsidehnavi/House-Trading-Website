@@ -124,7 +124,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-slate-900 overflow-x-clip">
       <TopBar onExploreListings={() => scrollToSection('search')} />
 
       <main className="flex-1">
@@ -147,9 +147,9 @@ export default function App() {
         />
 
         {/* Latest Listings Section */}
-        <section id="listings" aria-label="Latest Listings" className="pt-4 pb-16 scroll-mt-20">
+        <section id="listings" aria-label="Latest Listings" className="pt-3 sm:pt-4 pb-12 sm:pb-16 scroll-mt-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-7">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6 sm:mb-7">
               <div>
                 <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-slate-900">
                   Latest Listings
@@ -158,14 +158,14 @@ export default function App() {
                   Select any property card to inspect specifications, floor area, and advisor contact details.
                 </p>
               </div>
-              <span className="text-xs font-medium text-slate-500 tabular-nums">
+              <span className="text-xs font-medium text-slate-500 tabular-nums shrink-0">
                 {filteredListings.length}{' '}
                 {filteredListings.length === 1 ? 'property' : 'properties'} matched
               </span>
             </div>
 
             {filteredListings.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {filteredListings.map((listing) => (
                   <ListingCard
                     key={listing.id}
@@ -202,11 +202,11 @@ export default function App() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-slate-200/80 bg-[#F7F8FA] py-8">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-500">
-          <div>
+      <footer className="border-t border-slate-200/80 bg-[#F7F8FA] py-6 sm:py-8">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="font-semibold text-slate-800">Kestrel Realty Group</span>
-            <span className="mx-2" aria-hidden="true">·</span>
+            <span aria-hidden="true">·</span>
             <span>410 Alder Street, Suite 300 · (503) 555-0100</span>
           </div>
           <div>Sample real estate catalog · Built for review</div>

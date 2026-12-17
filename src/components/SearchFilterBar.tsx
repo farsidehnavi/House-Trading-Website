@@ -60,9 +60,9 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
   return (
     <section id="search" aria-label="Search and filter properties" className="pt-4 pb-6 scroll-mt-20">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white border border-slate-200/90 rounded-xl p-5 sm:p-6">
+        <div className="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6">
           {/* Top Row: Search input + Budget + Neighborhood */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-4">
             <div className="md:col-span-6">
               <label htmlFor="property-search" className="block text-xs font-medium text-slate-600 mb-1.5">
                 Search Properties
@@ -77,15 +77,15 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Search by address, title, neighborhood, or feature..."
-                  className="w-full h-11 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors"
+                  placeholder="Address, title, neighborhood, or feature..."
+                  className="w-full h-11 pl-10 pr-10 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => onSearchChange('')}
                     aria-label="Clear search query"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -101,7 +101,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                 id="neighborhood-filter"
                 value={selectedNeighborhood}
                 onChange={(e) => onNeighborhoodChange(e.target.value as Neighborhood | 'all')}
-                className="w-full h-11 px-3.5 text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors cursor-pointer"
+                className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors cursor-pointer"
               >
                 <option value="all">All Neighborhoods</option>
                 {NEIGHBORHOOD_OPTIONS.map((hood) => (
@@ -120,7 +120,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                 id="budget-filter"
                 value={selectedBudget}
                 onChange={(e) => onBudgetChange(e.target.value as BudgetRange)}
-                className="w-full h-11 px-3.5 text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors cursor-pointer"
+                className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors cursor-pointer"
               >
                 {BUDGET_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -133,14 +133,14 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
 
           {/* Middle Row: Property Type segmented controls + Sort */}
           <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
               <span className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0">
                 Property Type
               </span>
               <div
                 role="group"
                 aria-label="Filter by property type"
-                className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+                className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto"
               >
                 {PROPERTY_TYPE_TABS.map((tab) => {
                   const isActive = selectedType === tab.value;
@@ -150,7 +150,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                       type="button"
                       onClick={() => onTypeChange(tab.value)}
                       aria-pressed={isActive}
-                      className={`px-3.5 py-2 text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#16324F] ${
+                      className={`min-h-[40px] sm:min-h-[36px] px-3 sm:px-3.5 py-2 text-xs font-medium rounded-md transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#16324F] ${
                         isActive
                           ? 'bg-white text-slate-900 shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -163,22 +163,20 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-4">
-              <div className="flex items-center gap-2">
-                <label htmlFor="sort-listings" className="text-xs font-medium text-slate-600 whitespace-nowrap">
-                  Sort by
-                </label>
-                <select
-                  id="sort-listings"
-                  value={sortBy}
-                  onChange={(e) => onSortChange(e.target.value as SortOption)}
-                  className="h-9 px-3 text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F] cursor-pointer"
-                >
-                  <option value="newest">Latest Listed</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                </select>
-              </div>
+            <div className="flex items-center justify-between sm:justify-end gap-3 w-full lg:w-auto">
+              <label htmlFor="sort-listings" className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0">
+                Sort by
+              </label>
+              <select
+                id="sort-listings"
+                value={sortBy}
+                onChange={(e) => onSortChange(e.target.value as SortOption)}
+                className="flex-1 sm:flex-none h-10 sm:h-9 px-3 text-sm sm:text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F] cursor-pointer"
+              >
+                <option value="newest">Latest Listed</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="price-desc">Price: High to Low</option>
+              </select>
             </div>
           </div>
 

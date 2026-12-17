@@ -17,10 +17,10 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
     <section
       id="neighborhoods"
       aria-label="Neighborhood Directory"
-      className="py-12 border-t border-slate-200/80 bg-white scroll-mt-16"
+      className="py-10 sm:py-12 border-t border-slate-200/80 bg-white scroll-mt-16"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-7">
           <div>
             <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-slate-900">
               Neighborhoods We Cover
@@ -33,14 +33,14 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
             <button
               type="button"
               onClick={() => onSelectNeighborhood('all')}
-              className="self-start sm:self-auto text-xs font-medium text-[#16324F] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
+              className="self-start sm:self-auto min-h-[40px] sm:min-h-0 flex items-center text-xs font-medium text-[#16324F] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
             >
               Show all districts
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
           {NEIGHBORHOOD_OPTIONS.map((hood) => {
             const isSelected = selectedNeighborhood === hood.name;
             const count = listingCounts[hood.name] || 0;
@@ -53,7 +53,7 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
                   onSelectNeighborhood(isSelected ? 'all' : hood.name)
                 }
                 aria-pressed={isSelected}
-                className={`text-left p-5 rounded-xl border transition-colors duration-150 cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-[#16324F] ${
+                className={`text-left p-4 sm:p-5 rounded-xl border transition-colors duration-150 cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-[#16324F] ${
                   isSelected
                     ? 'bg-[#16324F] text-white border-[#16324F]'
                     : 'bg-[#F7F8FA] text-slate-900 border-slate-200/90 hover:border-slate-300 hover:bg-slate-100/70'

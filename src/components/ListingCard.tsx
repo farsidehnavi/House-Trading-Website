@@ -51,7 +51,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, onSelect }) =
           />
         </div>
 
-        <div className="p-5 flex-1 flex flex-col w-full">
+        <div className="p-4 sm:p-5 flex-1 flex flex-col w-full min-w-0">
           {/* Unboxed metadata with typographic separators */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             <span className="font-medium text-[#16324F]">
@@ -63,10 +63,10 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, onSelect }) =
             <span>{listing.listedDate}</span>
           </div>
 
-          <h3 className="text-lg font-semibold text-slate-900 leading-snug mt-1.5">
+          <h3 className="text-base sm:text-lg font-semibold text-slate-900 leading-snug mt-1.5 break-words">
             {listing.title}
           </h3>
-          <p className="text-sm text-slate-600 mt-0.5">{listing.address}</p>
+          <p className="text-sm text-slate-600 mt-0.5 break-words">{listing.address}</p>
 
           <p className="text-xs text-slate-500 mt-3 mb-4 tabular-nums">
             {buildKeySpecsLine(listing)}

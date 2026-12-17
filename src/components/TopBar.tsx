@@ -21,11 +21,11 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200/80">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 md:gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#about"
-          className="font-display text-lg sm:text-xl font-semibold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F]"
+          className="font-display text-base min-[360px]:text-lg sm:text-xl font-semibold tracking-tight text-slate-900 whitespace-nowrap truncate min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F]"
         >
           Kestrel Realty Group
         </a>
@@ -70,14 +70,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-4">
+        <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-3">
           <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
                 onClick={handleLinkClick}
-                className="px-3 py-2.5 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                className="min-h-[44px] flex items-center px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
               >
                 {link.label}
               </a>
@@ -88,7 +88,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
                 setMobileOpen(false);
                 onExploreListings();
               }}
-              className="mt-2 w-full px-4 py-2.5 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer"
+              className="mt-2 w-full min-h-[44px] px-4 py-2.5 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer"
             >
               Explore Listings
             </button>
