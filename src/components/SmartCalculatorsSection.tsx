@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Building, Calculator, TrendingUp } from 'lucide-react';
+import { Building, Calculator, Hammer, TrendingUp } from 'lucide-react';
 import { NEIGHBORHOOD_OPTIONS } from '../data/sampleListings';
 import { Neighborhood } from '../types/realEstate';
 import {
@@ -11,7 +11,7 @@ import {
   toPersianDigits,
 } from '../utils/persianFormat';
 
-type CalculatorTab = 'commission' | 'estimator' | 'investment';
+type CalculatorTab = 'commission' | 'estimator' | 'investment' | 'construction';
 type TransactionMode = 'sale' | 'rent';
 type LightingDirection = 'north' | 'south' | 'dual';
 
@@ -42,6 +42,15 @@ export const SmartCalculatorsSection: React.FC = () => {
   const [invAppreciationPct, setInvAppreciationPct] = useState(28);
   const [invRentalYieldPct, setInvRentalYieldPct] = useState(4.5);
   const [invYears, setInvYears] = useState(3);
+
+  // --- Tab 4: Construction & Partnership Calculator State ---
+  const [landAreaInput, setLandAreaInput] = useState('400');
+  const [landPricePerSqmMillionInput, setLandPricePerSqmMillionInput] = useState('220');
+  const [permittedFloors, setPermittedFloors] = useState(5);
+  const [coveragePct, setCoveragePct] = useState(60);
+  const [constructionCostPerSqmMillion, setConstructionCostPerSqmMillion] = useState(34);
+  const [ownerSharePct, setOwnerSharePct] = useState(60);
+  const [finishedUnitPriceMillionInput, setFinishedUnitPriceMillionInput] = useState('210');
 
   // --- Calculations ---
   const commissionResults = useMemo(() => {
@@ -163,21 +172,76 @@ export const SmartCalculatorsSection: React.FC = () => {
     invYears,
   ]);
 
+  const constructionResults = useMemo(() => {
+    const landArea = Math.max(80, parseNumericInput(landAreaInput) || 0);
+    const landPriceSqm = parseNumericInput(landPricePerSqmMillionInput) * 1_000_000;
+    const buildCostSqm = constructionCostPerSqmMillion * 1_000_000;
+    const finishedPriceSqm = parseNumericInput(finishedUnitPriceMillionInput) * 1_000_000;
+
+    const netSellableArea = Math.round(landArea * (coveragePct / 100) * permittedFloors);
+    const grossBuiltArea = Math.round(netSellableArea * 1.28);
+
+    const landValue = landArea * landPriceSqm;
+    const totalConstructionCost = grossBuiltArea * buildCostSqm;
+    const totalContribution = landValue + totalConstructionCost;
+
+    const fairOwnerSharePct =
+      totalContribution > 0 ? (landValue / totalContribution) * 100 : 50;
+
+    const ownerSqm = netSellableArea * (ownerSharePct / 100);
+    const builderSqm = netSellableArea - ownerSqm;
+
+    const ownerValue = ownerSqm * finishedPriceSqm;
+    const builderValue = builderSqm * finishedPriceSqm;
+    const builderProfit = builderValue - totalConstructionCost;
+
+    const totalFinishedValue = netSellableArea * finishedPriceSqm;
+    const fairOwnerValue = totalFinishedValue * (fairOwnerSharePct / 100);
+    const suggestedBalaAvaz = fairOwnerValue - ownerValue;
+
+    return {
+      netSellableArea,
+      grossBuiltArea,
+      landValue,
+      totalConstructionCost,
+      fairOwnerSharePct,
+      ownerSqm,
+      builderSqm,
+      ownerValue,
+      builderValue,
+      builderProfit,
+      suggestedBalaAvaz,
+    };
+  }, [
+    landAreaInput,
+    landPricePerSqmMillionInput,
+    permittedFloors,
+    coveragePct,
+    constructionCostPerSqmMillion,
+    ownerSharePct,
+    finishedUnitPriceMillionInput,
+  ]);
+
   const TABS: Array<{ id: CalculatorTab; label: string; icon: React.ReactNode }> = [
     {
       id: 'commission',
-      label: 'محاسبه‌گر کمیسیون معاملات',
+      label: 'کمیسیون معاملات',
       icon: <Calculator className="w-4 h-4" aria-hidden="true" />,
     },
     {
       id: 'estimator',
-      label: 'تخمین قیمت روز آپارتمان',
+      label: 'تخمین قیمت روز',
       icon: <Building className="w-4 h-4" aria-hidden="true" />,
     },
     {
       id: 'investment',
-      label: 'محاسبه سود سرمایه‌گذاری ملکی',
+      label: 'سود سرمایه‌گذاری',
       icon: <TrendingUp className="w-4 h-4" aria-hidden="true" />,
+    },
+    {
+      id: 'construction',
+      label: 'مشارکت و هزینه ساخت',
+      icon: <Hammer className="w-4 h-4" aria-hidden="true" />,
     },
   ];
 
@@ -668,6 +732,215 @@ export const SmartCalculatorsSection: React.FC = () => {
                       <span className="font-semibold text-slate-900 tabular-nums">
                         {formatTomanCompact(investmentResults.totalRentIncome)}
                       </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'construction' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+              <div className="lg:col-span-7 space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="const-land-area" className="block text-xs font-medium text-slate-700 mb-1.5">
+                      مساحت زمین (متر مربع)
+                    </label>
+                    <input
+                      id="const-land-area"
+                      type="text"
+                      inputMode="numeric"
+                      value={landAreaInput}
+                      onChange={(e) => setLandAreaInput(e.target.value)}
+                      className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="const-land-price" className="block text-xs font-medium text-slate-700 mb-1.5">
+                      قیمت هر متر زمین (میلیون تومان)
+                    </label>
+                    <input
+                      id="const-land-price"
+                      type="text"
+                      inputMode="decimal"
+                      value={landPricePerSqmMillionInput}
+                      onChange={(e) => setLandPricePerSqmMillionInput(e.target.value)}
+                      className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="const-floors" className="text-xs font-medium text-slate-700">
+                        تعداد طبقات مسکونی مجاز
+                      </label>
+                      <span className="text-xs font-semibold text-[#16324F] tabular-nums">
+                        {formatPersianNumber(permittedFloors)} طبقه
+                      </span>
+                    </div>
+                    <input
+                      id="const-floors"
+                      type="range"
+                      min={2}
+                      max={10}
+                      value={permittedFloors}
+                      onChange={(e) => setPermittedFloors(Number(e.target.value))}
+                      className="w-full accent-[#16324F] cursor-pointer"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="const-coverage" className="text-xs font-medium text-slate-700">
+                        سطح اشغال مجاز
+                      </label>
+                      <span className="text-xs font-semibold text-[#16324F] tabular-nums">
+                        {formatPersianNumber(coveragePct)}٪
+                      </span>
+                    </div>
+                    <input
+                      id="const-coverage"
+                      type="range"
+                      min={45}
+                      max={70}
+                      step={5}
+                      value={coveragePct}
+                      onChange={(e) => setCoveragePct(Number(e.target.value))}
+                      className="w-full accent-[#16324F] cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span className="text-xs font-medium text-slate-700">
+                      هزینه ساخت هر متر زیربنای کل (میلیون تومان)
+                    </span>
+                    <span className="text-xs font-semibold text-[#16324F] tabular-nums">
+                      متری {formatPersianNumber(constructionCostPerSqmMillion)} میلیون تومان
+                    </span>
+                  </div>
+                  <div className="inline-flex flex-wrap gap-1.5 p-1 bg-slate-100 rounded-lg w-full sm:w-auto mb-2.5">
+                    {[
+                      { cost: 26, label: 'اقتصادی (۲۶ م)' },
+                      { cost: 34, label: 'استاندارد (۳۴ م)' },
+                      { cost: 48, label: 'لوکس و ممتاز (۴۸ م)' },
+                    ].map((preset) => (
+                      <button
+                        key={preset.cost}
+                        type="button"
+                        onClick={() => setConstructionCostPerSqmMillion(preset.cost)}
+                        className={`flex-1 sm:flex-none min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                          constructionCostPerSqmMillion === preset.cost
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    id="const-cost-slider"
+                    type="range"
+                    min={20}
+                    max={65}
+                    value={constructionCostPerSqmMillion}
+                    onChange={(e) => setConstructionCostPerSqmMillion(Number(e.target.value))}
+                    className="w-full accent-[#16324F] cursor-pointer"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label htmlFor="const-owner-share" className="text-xs font-medium text-slate-700">
+                        نسبت سهم مالک / سازنده
+                      </label>
+                      <span className="text-xs font-semibold text-[#16324F] tabular-nums">
+                        {formatPersianNumber(ownerSharePct)}٪ مالک / {formatPersianNumber(100 - ownerSharePct)}٪ سازنده
+                      </span>
+                    </div>
+                    <input
+                      id="const-owner-share"
+                      type="range"
+                      min={40}
+                      max={70}
+                      value={ownerSharePct}
+                      onChange={(e) => setOwnerSharePct(Number(e.target.value))}
+                      className="w-full accent-[#16324F] cursor-pointer"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="const-finished-price" className="block text-xs font-medium text-slate-700 mb-1.5">
+                      قیمت فروش نوساز هر متر (میلیون تومان)
+                    </label>
+                    <input
+                      id="const-finished-price"
+                      type="text"
+                      inputMode="decimal"
+                      value={finishedUnitPriceMillionInput}
+                      onChange={(e) => setFinishedUnitPriceMillionInput(e.target.value)}
+                      className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] tabular-nums"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Construction & Partnership Output */}
+              <div className="lg:col-span-5 bg-[#F7F8FA] border border-slate-200/80 rounded-xl p-5 sm:p-6 flex flex-col justify-between">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    ارزش نهایی سهم مالک ({formatPersianDecimal(constructionResults.ownerSqm)} متر مفید)
+                  </div>
+                  <div className="text-2xl sm:text-3xl font-semibold text-[#16324F] mt-1.5 tabular-nums">
+                    {formatTomanCompact(constructionResults.ownerValue)}
+                  </div>
+                  <p className="text-xs text-slate-600 mt-1.5 tabular-nums">
+                    ارزش سهم سازنده ({formatPersianDecimal(constructionResults.builderSqm)} متر):{' '}
+                    <span className="font-semibold text-slate-900">
+                      {formatTomanCompact(constructionResults.builderValue)}
+                    </span>
+                  </p>
+
+                  <div className="mt-6 pt-5 border-t border-slate-200/80 space-y-3">
+                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+                      <span className="text-slate-600">زیربنای کل / مفید قابل فروش</span>
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        {formatPersianNumber(constructionResults.grossBuiltArea)} / {formatPersianNumber(constructionResults.netSellableArea)} متر
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+                      <span className="text-slate-600">آورده مالک (ارزش روز زمین)</span>
+                      <span className="font-medium text-slate-900 tabular-nums">
+                        {formatTomanCompact(constructionResults.landValue)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+                      <span className="text-slate-600">آورده سازنده (کل هزینه ساخت)</span>
+                      <span className="font-medium text-slate-900 tabular-nums">
+                        {formatTomanCompact(constructionResults.totalConstructionCost)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm">
+                      <span className="text-slate-600">سود خالص تخمینی سازنده</span>
+                      <span className="font-semibold text-[#16324F] tabular-nums">
+                        {formatTomanCompact(constructionResults.builderProfit)}
+                      </span>
+                    </div>
+                    <div className="pt-2 border-t border-slate-200/70 text-xs text-slate-600 leading-relaxed tabular-nums">
+                      سهم عادلانه بر اساس آورده: <span className="font-semibold text-slate-900">{formatPersianDecimal(constructionResults.fairOwnerSharePct)}٪</span> مالک.
+                      {constructionResults.suggestedBalaAvaz > 50_000_000 ? (
+                        <span>
+                          {' '}مبلغ بلاعوض پیشنهادی سازنده به مالک: <strong className="text-slate-900">{formatTomanCompact(constructionResults.suggestedBalaAvaz)}</strong>
+                        </span>
+                      ) : (
+                        <span> نسبت سهم فعلی متعادل است.</span>
+                      )}
                     </div>
                   </div>
                 </div>

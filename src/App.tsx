@@ -2,8 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { HeroIntro } from './components/HeroIntro';
 import { ListingCard } from './components/ListingCard';
 import { NeighborhoodStrip } from './components/NeighborhoodStrip';
+import { PropertyComparisonSection } from './components/PropertyComparisonSection';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
 import { SearchFilterBar } from './components/SearchFilterBar';
+import { SmartAiToolsSection } from './components/SmartAiToolsSection';
 import { SmartCalculatorsSection } from './components/SmartCalculatorsSection';
 import { TopBar } from './components/TopBar';
 import { NEIGHBORHOOD_OPTIONS, SAMPLE_LISTINGS } from './data/sampleListings';
@@ -39,6 +41,7 @@ export default function App() {
   const [selectedNeighborhood, setSelectedNeighborhood] = useState<Neighborhood | 'all'>('all');
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  const [comparedIds, setComparedIds] = useState<string[]>([]);
 
   const neighborhoodCounts = useMemo(() => {
     const counts = {} as Record<Neighborhood, number>;
@@ -93,6 +96,12 @@ export default function App() {
     return results;
   }, [searchQuery, selectedType, selectedBudget, selectedNeighborhood, sortBy]);
 
+  const comparedListings = useMemo(() => {
+    return comparedIds
+      .map((id) => SAMPLE_LISTINGS.find((item) => item.id === id))
+      .filter((item): item is PropertyListing => Boolean(item));
+  }, [comparedIds]);
+
   const selectedIndex = useMemo(() => {
     if (!selectedListingId) return -1;
     return filteredListings.findIndex((item) => item.id === selectedListingId);
@@ -123,6 +132,26 @@ export default function App() {
     if (hood !== 'all') {
       scrollToSection('listings');
     }
+  };
+
+  const handleToggleCompare = (listing: PropertyListing) => {
+    setComparedIds((prev) => {
+      if (prev.includes(listing.id)) {
+        return prev.filter((id) => id !== listing.id);
+      }
+      if (prev.length >= 3) {
+        return prev;
+      }
+      return [...prev, listing.id];
+    });
+  };
+
+  const handleLoadSamplePair = () => {
+    setComparedIds([
+      'mercer-sky-residence',
+      'cedar-ridge-house',
+      'harborview-brick-terrace',
+    ]);
   };
 
   return (
@@ -157,12 +186,23 @@ export default function App() {
                   آخرین آگهی‌های ملک
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  برای مشاهده مشخصات فنی، متراژ و اطلاعات تماس مشاور، روی هر کارت کلیک کنید.
+                  برای مشاهده مشخصات فنی، نقشه محله و اطلاعات تماس مشاور، روی هر کارت کلیک کنید.
                 </p>
               </div>
-              <span className="text-xs font-medium text-slate-500 tabular-nums shrink-0">
-                {formatPersianNumber(filteredListings.length)} ملک منطبق با جستجو
-              </span>
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                {comparedIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('comparison')}
+                    className="text-xs font-semibold text-[#16324F] hover:underline underline-offset-4 cursor-pointer tabular-nums"
+                  >
+                    مشاهده جدول مقایسه ({formatPersianNumber(comparedIds.length)} از ۳)
+                  </button>
+                )}
+                <span className="text-xs font-medium text-slate-500 tabular-nums">
+                  {formatPersianNumber(filteredListings.length)} ملک منطبق با جستجو
+                </span>
+              </div>
             </div>
 
             {filteredListings.length > 0 ? (
@@ -172,6 +212,9 @@ export default function App() {
                     key={listing.id}
                     listing={listing}
                     onSelect={(item) => setSelectedListingId(item.id)}
+                    isCompared={comparedIds.includes(listing.id)}
+                    onToggleCompare={handleToggleCompare}
+                    compareFull={comparedIds.length >= 3}
                   />
                 ))}
               </div>
@@ -195,6 +238,14 @@ export default function App() {
           </div>
         </section>
 
+        <PropertyComparisonSection
+          comparedListings={comparedListings}
+          onRemove={(id) => setComparedIds((prev) => prev.filter((item) => item !== id))}
+          onClearAll={() => setComparedIds([])}
+          onSelectListing={(item) => setSelectedListingId(item.id)}
+          onLoadSamplePair={handleLoadSamplePair}
+        />
+
         <NeighborhoodStrip
           selectedNeighborhood={selectedNeighborhood}
           onSelectNeighborhood={handleNeighborhoodSelect}
@@ -202,6 +253,8 @@ export default function App() {
         />
 
         <SmartCalculatorsSection />
+
+        <SmartAiToolsSection onSelectListing={(item) => setSelectedListingId(item.id)} />
       </main>
 
       {/* Quiet Footer */}
@@ -212,7 +265,7 @@ export default function App() {
             <span aria-hidden="true">·</span>
             <span>تهران، خیابان فرشته، پلاک ۴۱۰، طبقه سوم · تلفن: ۰۲۱-۲۲۶۴۸۱۰۰</span>
           </div>
-          <div>سامانه معرفی املاک و محاسبه‌گرهای هوشمند (نسخه نمونه)</div>
+          <div>سامانه معرفی املاک، دستیار هوشمند و محاسبه‌گرهای تخصصی (نسخه نمونه)</div>
         </div>
       </footer>
 
@@ -231,6 +284,9 @@ export default function App() {
             setSelectedListingId(filteredListings[selectedIndex + 1].id);
           }
         }}
+        isCompared={activeListing ? comparedIds.includes(activeListing.id) : false}
+        onToggleCompare={handleToggleCompare}
+        compareFull={comparedIds.length >= 3}
       />
     </div>
   );

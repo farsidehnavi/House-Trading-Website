@@ -6,10 +6,11 @@ interface TopBarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'معرفی گروه', href: '#about' },
-  { label: 'جستجو و آگهی‌ها', href: '#search' },
-  { label: 'محله‌ها', href: '#neighborhoods' },
+  { label: 'آخرین املاک', href: '#listings' },
+  { label: 'مقایسه املاک', href: '#comparison' },
   { label: 'محاسبه‌گرها', href: '#calculators' },
+  { label: 'دستیار هوشمند', href: '#ai-tools' },
+  { label: 'محله‌ها', href: '#neighborhoods' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
