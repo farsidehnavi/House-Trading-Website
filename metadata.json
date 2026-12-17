@@ -1,0 +1,6 @@
+{
+  "name": "Kestrel Realty Group",
+  "description": "Browse curated apartments, houses, land parcels, and commercial spaces with Kestrel Realty Group.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
