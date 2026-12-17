@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, RotateCcw, X } from 'lucide-react';
 import { BudgetRange, Neighborhood, PropertyType, SortOption } from '../types/realEstate';
 import { NEIGHBORHOOD_OPTIONS, PROPERTY_TYPE_LABELS } from '../data/sampleListings';
+import { formatPersianNumber } from '../utils/persianFormat';
 
 interface SearchFilterBarProps {
   searchQuery: string;
@@ -20,7 +21,7 @@ interface SearchFilterBarProps {
 }
 
 const PROPERTY_TYPE_TABS: Array<{ value: PropertyType | 'all'; label: string }> = [
-  { value: 'all', label: 'All Types' },
+  { value: 'all', label: 'همه املاک' },
   { value: 'apartment', label: PROPERTY_TYPE_LABELS.apartment },
   { value: 'house', label: PROPERTY_TYPE_LABELS.house },
   { value: 'land', label: PROPERTY_TYPE_LABELS.land },
@@ -28,11 +29,11 @@ const PROPERTY_TYPE_TABS: Array<{ value: PropertyType | 'all'; label: string }> 
 ];
 
 const BUDGET_OPTIONS: Array<{ value: BudgetRange; label: string }> = [
-  { value: 'any', label: 'Any Budget' },
-  { value: 'under-500k', label: 'Under $500,000' },
-  { value: '500k-1m', label: '$500,000 – $1,000,000' },
-  { value: '1m-1.5m', label: '$1,000,000 – $1,500,000' },
-  { value: '1.5m-plus', label: '$1,500,000+' },
+  { value: 'any', label: 'همه بودجه‌ها' },
+  { value: 'under-15b', label: 'تا ۱۵ میلیارد تومان' },
+  { value: '15b-30b', label: '۱۵ تا ۳۰ میلیارد تومان' },
+  { value: '30b-50b', label: '۳۰ تا ۵۰ میلیارد تومان' },
+  { value: '50b-plus', label: 'بالای ۵۰ میلیارد تومان' },
 ];
 
 export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
@@ -58,18 +59,18 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
     sortBy !== 'newest';
 
   return (
-    <section id="search" aria-label="Search and filter properties" className="pt-4 pb-6 scroll-mt-20">
+    <section id="search" aria-label="جستجو و فیلتر املاک" className="pt-4 pb-6 scroll-mt-20">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white border border-slate-200/90 rounded-xl p-4 sm:p-6">
-          {/* Top Row: Search input + Budget + Neighborhood */}
+          {/* Top Row: Search input + Neighborhood + Budget */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3.5 sm:gap-4">
             <div className="md:col-span-6">
               <label htmlFor="property-search" className="block text-xs font-medium text-slate-600 mb-1.5">
-                Search Properties
+                جستجوی ملک
               </label>
               <div className="relative">
                 <Search
-                  className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -77,15 +78,15 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  placeholder="Address, title, neighborhood, or feature..."
-                  className="w-full h-11 pl-10 pr-10 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors"
+                  placeholder="جستجو بر اساس عنوان، خیابان، محله یا امکانات..."
+                  className="w-full h-11 pr-10 pl-10 text-base sm:text-sm text-slate-900 placeholder:text-slate-400 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => onSearchChange('')}
-                    aria-label="Clear search query"
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
+                    aria-label="پاک کردن متن جستجو"
+                    className="absolute left-1.5 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -95,7 +96,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
 
             <div className="md:col-span-3">
               <label htmlFor="neighborhood-filter" className="block text-xs font-medium text-slate-600 mb-1.5">
-                Neighborhood
+                محله و منطقه
               </label>
               <select
                 id="neighborhood-filter"
@@ -103,7 +104,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                 onChange={(e) => onNeighborhoodChange(e.target.value as Neighborhood | 'all')}
                 className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-[#16324F] focus:ring-2 focus:ring-[#16324F]/15 transition-colors cursor-pointer"
               >
-                <option value="all">All Neighborhoods</option>
+                <option value="all">همه محله‌ها</option>
                 {NEIGHBORHOOD_OPTIONS.map((hood) => (
                   <option key={hood.name} value={hood.name}>
                     {hood.name}
@@ -114,7 +115,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
 
             <div className="md:col-span-3">
               <label htmlFor="budget-filter" className="block text-xs font-medium text-slate-600 mb-1.5">
-                Price / Budget
+                قیمت / بودجه
               </label>
               <select
                 id="budget-filter"
@@ -135,11 +136,11 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
           <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-2.5">
               <span className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0">
-                Property Type
+                نوع ملک
               </span>
               <div
                 role="group"
-                aria-label="Filter by property type"
+                aria-label="فیلتر نوع ملک"
                 className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg w-full sm:w-auto"
               >
                 {PROPERTY_TYPE_TABS.map((tab) => {
@@ -165,7 +166,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
 
             <div className="flex items-center justify-between sm:justify-end gap-3 w-full lg:w-auto">
               <label htmlFor="sort-listings" className="text-xs font-medium text-slate-600 whitespace-nowrap shrink-0">
-                Sort by
+                مرتب‌سازی
               </label>
               <select
                 id="sort-listings"
@@ -173,9 +174,9 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                 onChange={(e) => onSortChange(e.target.value as SortOption)}
                 className="flex-1 sm:flex-none h-10 sm:h-9 px-3 text-sm sm:text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F] cursor-pointer"
               >
-                <option value="newest">Latest Listed</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
+                <option value="newest">جدیدترین آگهی‌ها</option>
+                <option value="price-asc">ارزان‌ترین به گران‌ترین</option>
+                <option value="price-desc">گران‌ترین به ارزان‌ترین</option>
               </select>
             </div>
           </div>
@@ -183,8 +184,8 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
           {/* Bottom Summary Bar */}
           <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-slate-600 tabular-nums">
-              Showing <span className="font-semibold text-slate-900">{filteredCount}</span> of{' '}
-              <span className="font-semibold text-slate-900">{totalCount}</span> curated properties
+              نمایش <span className="font-semibold text-slate-900">{formatPersianNumber(filteredCount)}</span> از{' '}
+              <span className="font-semibold text-slate-900">{formatPersianNumber(totalCount)}</span> ملک برگزیده
             </p>
 
             {hasActiveFilters && (
@@ -194,7 +195,7 @@ export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#16324F] hover:bg-slate-100 rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Reset filters</span>
+                <span>پاک کردن فیلترها</span>
               </button>
             )}
           </div>

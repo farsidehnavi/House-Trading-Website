@@ -6,10 +6,10 @@ interface TopBarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'About Group', href: '#about' },
-  { label: 'Search', href: '#search' },
-  { label: 'Latest Listings', href: '#listings' },
-  { label: 'Neighborhoods', href: '#neighborhoods' },
+  { label: 'معرفی گروه', href: '#about' },
+  { label: 'جستجو و آگهی‌ها', href: '#search' },
+  { label: 'محله‌ها', href: '#neighborhoods' },
+  { label: 'محاسبه‌گرها', href: '#calculators' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
@@ -25,14 +25,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#about"
-          className="font-display text-base min-[360px]:text-lg sm:text-xl font-semibold tracking-tight text-slate-900 whitespace-nowrap truncate min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F]"
+          className="font-display text-base min-[360px]:text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap truncate min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F]"
         >
-          Kestrel Realty Group
+          گروه املاک کسترل
         </a>
 
         {/* Zone 2: Concise single-line navigation links */}
         <nav
-          aria-label="Primary navigation"
+          aria-label="منوی اصلی"
           className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
         >
           {NAV_LINKS.map((link) => (
@@ -53,14 +53,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
             onClick={onExploreListings}
             className="hidden md:inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16324F]"
           >
-            Explore Listings
+            جستجوی املاک
           </button>
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+            aria-label={mobileOpen ? 'بستن منو' : 'باز کردن منو'}
             className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#16324F]"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -71,7 +71,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
       {/* Mobile navigation drawer */}
       {mobileOpen && (
         <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-3">
-          <nav aria-label="Mobile navigation" className="flex flex-col gap-1">
+          <nav aria-label="منوی موبایل" className="flex flex-col gap-1">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.href}
@@ -90,7 +90,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
               }}
               className="mt-2 w-full min-h-[44px] px-4 py-2.5 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer"
             >
-              Explore Listings
+              جستجوی املاک
             </button>
           </nav>
         </div>

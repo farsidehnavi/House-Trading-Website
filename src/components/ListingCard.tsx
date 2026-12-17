@@ -1,19 +1,14 @@
 import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpLeft } from 'lucide-react';
 import { PROPERTY_TYPE_LABELS } from '../data/sampleListings';
 import { PropertyListing } from '../types/realEstate';
+import { formatPersianNumber, formatTomanCompact } from '../utils/persianFormat';
 import { PropertyMedia } from './PropertyMedia';
 
 interface ListingCardProps {
   listing: PropertyListing;
   onSelect: (listing: PropertyListing) => void;
 }
-
-const currencyFormatter = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-});
 
 function buildKeySpecsLine(listing: PropertyListing): string {
   if (listing.type === 'land') {
@@ -24,10 +19,10 @@ function buildKeySpecsLine(listing: PropertyListing): string {
   }
   const parts: string[] = [];
   if (listing.bedrooms !== undefined) {
-    parts.push(`${listing.bedrooms} Bed`);
+    parts.push(`${formatPersianNumber(listing.bedrooms)} خواب`);
   }
   if (listing.bathrooms !== undefined) {
-    parts.push(`${listing.bathrooms} Bath`);
+    parts.push(`${formatPersianNumber(listing.bathrooms)} سرویس`);
   }
   parts.push(listing.areaLabel);
   return parts.join(' · ');
@@ -39,7 +34,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, onSelect }) =
       <button
         type="button"
         onClick={() => onSelect(listing)}
-        className="w-full h-full text-left flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#16324F]"
+        className="w-full h-full text-right flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[#16324F]"
       >
         <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100 border-b border-slate-100">
           <PropertyMedia
@@ -74,11 +69,11 @@ export const ListingCard: React.FC<ListingCardProps> = ({ listing, onSelect }) =
 
           <div className="mt-auto pt-4 border-t border-slate-100 flex items-center justify-between gap-3 w-full">
             <span className="text-base font-semibold text-slate-900 tabular-nums">
-              {currencyFormatter.format(listing.price)}
+              {formatTomanCompact(listing.price)}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-[#16324F] whitespace-nowrap shrink-0">
-              <span>View details</span>
-              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>مشاهده جزئیات</span>
+              <ArrowUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
             </span>
           </div>
         </div>

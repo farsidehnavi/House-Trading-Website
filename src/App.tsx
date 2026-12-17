@@ -4,6 +4,7 @@ import { ListingCard } from './components/ListingCard';
 import { NeighborhoodStrip } from './components/NeighborhoodStrip';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
 import { SearchFilterBar } from './components/SearchFilterBar';
+import { SmartCalculatorsSection } from './components/SmartCalculatorsSection';
 import { TopBar } from './components/TopBar';
 import { NEIGHBORHOOD_OPTIONS, SAMPLE_LISTINGS } from './data/sampleListings';
 import {
@@ -13,17 +14,18 @@ import {
   PropertyType,
   SortOption,
 } from './types/realEstate';
+import { formatPersianNumber } from './utils/persianFormat';
 
 function matchesBudget(price: number, budget: BudgetRange): boolean {
   switch (budget) {
-    case 'under-500k':
-      return price < 500000;
-    case '500k-1m':
-      return price >= 500000 && price <= 1000000;
-    case '1m-1.5m':
-      return price > 1000000 && price <= 1500000;
-    case '1.5m-plus':
-      return price > 1500000;
+    case 'under-15b':
+      return price < 15_000_000_000;
+    case '15b-30b':
+      return price >= 15_000_000_000 && price <= 30_000_000_000;
+    case '30b-50b':
+      return price > 30_000_000_000 && price <= 50_000_000_000;
+    case '50b-plus':
+      return price > 50_000_000_000;
     case 'any':
     default:
       return true;
@@ -147,20 +149,19 @@ export default function App() {
         />
 
         {/* Latest Listings Section */}
-        <section id="listings" aria-label="Latest Listings" className="pt-3 sm:pt-4 pb-12 sm:pb-16 scroll-mt-20">
+        <section id="listings" aria-label="آخرین آگهی‌های ملک" className="pt-3 sm:pt-4 pb-12 sm:pb-16 scroll-mt-20">
           <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6 sm:mb-7">
               <div>
-                <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-slate-900">
-                  Latest Listings
+                <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+                  آخرین آگهی‌های ملک
                 </h2>
                 <p className="text-sm text-slate-600 mt-1">
-                  Select any property card to inspect specifications, floor area, and advisor contact details.
+                  برای مشاهده مشخصات فنی، متراژ و اطلاعات تماس مشاور، روی هر کارت کلیک کنید.
                 </p>
               </div>
               <span className="text-xs font-medium text-slate-500 tabular-nums shrink-0">
-                {filteredListings.length}{' '}
-                {filteredListings.length === 1 ? 'property' : 'properties'} matched
+                {formatPersianNumber(filteredListings.length)} ملک منطبق با جستجو
               </span>
             </div>
 
@@ -177,17 +178,17 @@ export default function App() {
             ) : (
               <div className="bg-white border border-slate-200/90 rounded-xl p-10 text-center max-w-lg mx-auto">
                 <h3 className="text-base font-semibold text-slate-900">
-                  No properties match your current filters
+                  ملکی با فیلترهای انتخابی شما یافت نشد
                 </h3>
                 <p className="text-sm text-slate-600 mt-2">
-                  Try widening your budget range, clearing the search query, or viewing all property types.
+                  بازه بودجه را تغییر دهید، عبارت جستجو را پاک کنید یا همه انواع ملک را مشاهده نمایید.
                 </p>
                 <button
                   type="button"
                   onClick={handleResetFilters}
                   className="mt-5 px-4 py-2.5 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer"
                 >
-                  Clear all filters
+                  پاک کردن همه فیلترها
                 </button>
               </div>
             )}
@@ -199,17 +200,19 @@ export default function App() {
           onSelectNeighborhood={handleNeighborhoodSelect}
           listingCounts={neighborhoodCounts}
         />
+
+        <SmartCalculatorsSection />
       </main>
 
       {/* Quiet Footer */}
       <footer className="border-t border-slate-200/80 bg-[#F7F8FA] py-6 sm:py-8">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-xs text-slate-500">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-semibold text-slate-800">Kestrel Realty Group</span>
+            <span className="font-semibold text-slate-800">گروه املاک کسترل</span>
             <span aria-hidden="true">·</span>
-            <span>410 Alder Street, Suite 300 · (503) 555-0100</span>
+            <span>تهران، خیابان فرشته، پلاک ۴۱۰، طبقه سوم · تلفن: ۰۲۱-۲۲۶۴۸۱۰۰</span>
           </div>
-          <div>Sample real estate catalog · Built for review</div>
+          <div>سامانه معرفی املاک و محاسبه‌گرهای هوشمند (نسخه نمونه)</div>
         </div>
       </footer>
 

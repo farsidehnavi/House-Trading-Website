@@ -1,6 +1,7 @@
 import React from 'react';
 import { NEIGHBORHOOD_OPTIONS } from '../data/sampleListings';
 import { Neighborhood } from '../types/realEstate';
+import { formatPersianNumber } from '../utils/persianFormat';
 
 interface NeighborhoodStripProps {
   selectedNeighborhood: Neighborhood | 'all';
@@ -16,17 +17,17 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
   return (
     <section
       id="neighborhoods"
-      aria-label="Neighborhood Directory"
+      aria-label="فهرست محله‌ها"
       className="py-10 sm:py-12 border-t border-slate-200/80 bg-white scroll-mt-16"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-7">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-medium tracking-tight text-slate-900">
-              Neighborhoods We Cover
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+              مناطق تحت پوشش
             </h2>
             <p className="text-sm text-slate-600 mt-1.5 max-w-xl">
-              Select any district below to filter active listings by neighborhood.
+              برای مشاهده فایل‌های فعال هر منطقه، محله مورد نظر را انتخاب کنید.
             </p>
           </div>
           {selectedNeighborhood !== 'all' && (
@@ -35,7 +36,7 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
               onClick={() => onSelectNeighborhood('all')}
               className="self-start sm:self-auto min-h-[40px] sm:min-h-0 flex items-center text-xs font-medium text-[#16324F] hover:underline underline-offset-4 cursor-pointer whitespace-nowrap shrink-0"
             >
-              Show all districts
+              نمایش همه مناطق
             </button>
           )}
         </div>
@@ -53,7 +54,7 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
                   onSelectNeighborhood(isSelected ? 'all' : hood.name)
                 }
                 aria-pressed={isSelected}
-                className={`text-left p-4 sm:p-5 rounded-xl border transition-colors duration-150 cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-[#16324F] ${
+                className={`text-right p-4 sm:p-5 rounded-xl border transition-colors duration-150 cursor-pointer flex flex-col justify-between focus-visible:outline-2 focus-visible:outline-[#16324F] ${
                   isSelected
                     ? 'bg-[#16324F] text-white border-[#16324F]'
                     : 'bg-[#F7F8FA] text-slate-900 border-slate-200/90 hover:border-slate-300 hover:bg-slate-100/70'
@@ -65,7 +66,7 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
                       isSelected ? 'text-slate-200' : 'text-slate-500'
                     }`}
                   >
-                    {count} {count === 1 ? 'listing' : 'listings'} · Median {hood.medianPriceLabel}
+                    {formatPersianNumber(count)} ملک · میانگین {hood.medianPriceLabel}
                   </div>
                   <h3 className="text-base font-semibold leading-snug">{hood.name}</h3>
                   <p
@@ -84,7 +85,7 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
                       : 'border-slate-200/80 text-[#16324F]'
                   }`}
                 >
-                  {isSelected ? 'Filtered · Click to clear' : 'Filter district'}
+                  {isSelected ? 'فیلتر فعال · کلیک برای لغو' : 'فیلتر این محله'}
                 </div>
               </button>
             );

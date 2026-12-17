@@ -1,6 +1,6 @@
 {
-  "name": "Kestrel Realty Group",
-  "description": "Browse curated apartments, houses, land parcels, and commercial spaces with Kestrel Realty Group.",
+  "name": "گروه املاک کسترل",
+  "description": "جستجو و بررسی آپارتمان، خانه ویلایی، زمین و املاک تجاری برگزیده با گروه املاک کسترل.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

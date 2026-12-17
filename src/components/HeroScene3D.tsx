@@ -111,11 +111,11 @@ export const HeroScene3D: React.FC<HeroScene3DProps> = ({ mode }) => {
       } else if (w < 1024) {
         camera.fov = 39;
         _baseCamPos.set(10.2, 5.2, 14.8);
-        _camTarget.set(-0.9, 1.85, 0.1);
+        _camTarget.set(1.15, 1.85, -0.85);
       } else {
         camera.fov = 35;
         _baseCamPos.set(10.6, 5.05, 13.6);
-        _camTarget.set(-2.15, 1.8, 0.0);
+        _camTarget.set(2.35, 1.8, -1.85);
       }
       camera.updateProjectionMatrix();
     };
