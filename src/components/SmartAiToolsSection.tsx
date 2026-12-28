@@ -22,7 +22,9 @@ import {
   parseNumericInput,
   toPersianDigits,
 } from '../utils/persianFormat';
+import { MacWindow } from './MacWindow';
 import { PropertyMedia } from './PropertyMedia';
+import { SegmentedControl } from './SegmentedControl';
 
 type AiToolTab = 'matcher' | 'legal' | 'adgen';
 type AdTone = 'luxury' | 'social' | 'investment';
@@ -220,6 +222,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
   onSelectListing,
 }) => {
   const [activeTab, setActiveTab] = useState<AiToolTab>('matcher');
+  const [isExpanded, setIsExpanded] = useState(false);
 
   // --- Tab 1: Smart Matcher State ---
   const [matcherBudgetInput, setMatcherBudgetInput] = useState('35');
@@ -457,65 +460,91 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
     },
   ];
 
+  const handleResetActiveTool = () => {
+    if (activeTab === 'matcher') {
+      setMatcherBudgetInput('35');
+      setMatcherNeighborhood('all');
+      setMatcherType('all');
+      setMatcherMinAreaInput('140');
+      setMatcherMinBedrooms(0);
+    } else if (activeTab === 'legal') {
+      setLegalQuery(LEGAL_PRESETS[0].text);
+      setSubmittedLegalText(LEGAL_PRESETS[0].text);
+    } else {
+      setAdType('apartment');
+      setAdNeighborhood('سعادت‌آباد');
+      setAdAreaInput('145');
+      setAdFloorInput('4');
+      setAdBedrooms(3);
+      setAdYearBuiltInput('1402');
+      setAdPriceBillionInput('24');
+      setAdTone('luxury');
+      setAdFeatures(['نورگیر جنوبی', 'پارکینگ سندی', 'آسانسور', 'سند تک‌برگ']);
+    }
+  };
+
+  const activeToolMeta = tabs.find((t) => t.id === activeTab) ?? tabs[0];
+
   return (
     <section
       id="ai-tools"
       aria-label="دستیار هوشمند املاک"
-      className="py-10 sm:py-14 bg-[#F7F8FA] min-h-[60vh] scroll-mt-16"
+      className="pt-6 sm:pt-8 pb-8 scroll-mt-20"
     >
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl mb-6 sm:mb-8">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#16324F] mb-1.5">
+      <div
+        className={`mx-auto px-3 sm:px-6 lg:px-8 transition-[max-width] duration-200 ${
+          isExpanded ? 'max-w-[1440px]' : 'max-w-[1280px]'
+        }`}
+      >
+        <div className="max-w-2xl mb-6">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-sky-300 mb-1.5">
             <Sparkles className="w-4 h-4" aria-hidden="true" />
             <span>دستیار هوشمند املاک</span>
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
             ابزارهای هوشمند تطبیق، حقوقی و تولید آگهی
           </h1>
-          <p className="text-sm text-slate-600 mt-1.5">
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1.5">
             نیاز خرید خود را وارد کنید تا بهترین فایل‌ها امتیازدهی شوند، بندهای قرارداد را بررسی کنید یا آگهی حرفه‌ای بسازید.
           </p>
         </div>
 
-        {/* Tool Tabs */}
-        <div
-          role="tablist"
-          aria-label="ابزارهای دستیار هوشمند"
-          className="flex flex-wrap gap-2 mb-6 sm:mb-8"
-        >
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center justify-center gap-2 min-h-[42px] px-4 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? 'bg-[#16324F] text-white border-[#16324F]'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Tool Tabs (macOS Segmented Control) */}
+        <div className="mb-5">
+          <SegmentedControl
+            options={tabs.map((t) => ({ value: t.id, label: t.label, icon: t.icon }))}
+            value={activeTab}
+            onChange={setActiveTab}
+            layoutId="ai-tools-tabs-pill"
+            ariaLabel="ابزارهای دستیار هوشمند"
+            role="tablist"
+            size="md"
+            fullWidthOnMobile
+          />
         </div>
+
+        <MacWindow
+          title={activeToolMeta.label}
+          subtitle="دستیار هوشمند املاک کسترل"
+          onMinimize={handleResetActiveTool}
+          minimizeLabel="بازنشانی مقادیر این ابزار"
+          onToggleExpand={() => setIsExpanded((v) => !v)}
+          isExpanded={isExpanded}
+          expandLabel={isExpanded ? 'عرض استاندارد' : 'بزرگ‌نمایی پنجره'}
+          bodyClassName="p-4 sm:p-7"
+        >
 
         {/* TAB 1: Smart Buyer–Property Matcher */}
         {activeTab === 'matcher' && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-8 shadow-xs">
+          <div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
               {/* Preferences Form */}
               <div className="lg:col-span-5 space-y-5">
                 <div>
-                  <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
                     مشخصات ملک مورد نظر خریدار
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
                     الگوریتم تطبیق، بودجه، منطقه، کاربری و متراژ را با فایل‌های فعال مقایسه می‌کند.
                   </p>
                 </div>
@@ -523,7 +552,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                 <div>
                   <label
                     htmlFor="matcher-budget"
-                    className="block text-xs font-medium text-slate-600 mb-1.5"
+                    className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                   >
                     سقف بودجه (میلیارد تومان)
                   </label>
@@ -533,7 +562,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                     inputMode="decimal"
                     value={matcherBudgetInput}
                     onChange={(e) => setMatcherBudgetInput(e.target.value)}
-                    className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg tabular-nums focus:outline-none focus:border-[#16324F] focus:ring-1 focus:ring-[#16324F]"
+                    className="w-full h-11 px-3.5 text-base sm:text-sm glass-input rounded-xl tabular-nums"
                   />
                   <div className="flex flex-wrap gap-1.5 mt-2">
                     {[15, 30, 45, 65].map((preset) => (
@@ -541,7 +570,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                         key={preset}
                         type="button"
                         onClick={() => setMatcherBudgetInput(String(preset))}
-                        className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer tabular-nums"
+                        className="px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-900/[0.06] dark:bg-white/[0.08] hover:bg-slate-900/[0.12] dark:hover:bg-white/[0.14] rounded-md transition-colors cursor-pointer tabular-nums"
                       >
                         {formatPersianNumber(preset)} میلیارد
                       </button>
@@ -553,7 +582,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   <div>
                     <label
                       htmlFor="matcher-hood"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       محله مدنظر
                     </label>
@@ -563,11 +592,15 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       onChange={(e) =>
                         setMatcherNeighborhood(e.target.value as Neighborhood | 'all')
                       }
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl"
                     >
-                      <option value="all">همه محله‌ها</option>
+                      <option value="all" className="text-slate-900 bg-white dark:text-slate-100 dark:bg-slate-900">همه محله‌ها</option>
                       {NEIGHBORHOOD_OPTIONS.map((hood) => (
-                        <option key={hood.name} value={hood.name}>
+                        <option
+                          key={hood.name}
+                          value={hood.name}
+                          className="text-slate-900 bg-white dark:text-slate-100 dark:bg-slate-900"
+                        >
                           {hood.name}
                         </option>
                       ))}
@@ -577,7 +610,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   <div>
                     <label
                       htmlFor="matcher-type"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       نوع ملک
                     </label>
@@ -585,11 +618,15 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       id="matcher-type"
                       value={matcherType}
                       onChange={(e) => setMatcherType(e.target.value as PropertyType | 'all')}
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl"
                     >
-                      <option value="all">همه انواع ملک</option>
+                      <option value="all" className="text-slate-900 bg-white dark:text-slate-100 dark:bg-slate-900">همه انواع ملک</option>
                       {Object.entries(PROPERTY_TYPE_LABELS).map(([key, label]) => (
-                        <option key={key} value={key}>
+                        <option
+                          key={key}
+                          value={key}
+                          className="text-slate-900 bg-white dark:text-slate-100 dark:bg-slate-900"
+                        >
                           {label}
                         </option>
                       ))}
@@ -601,7 +638,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   <div>
                     <label
                       htmlFor="matcher-area"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       حداقل متراژ (متر مربع)
                     </label>
@@ -611,12 +648,12 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       inputMode="numeric"
                       value={matcherMinAreaInput}
                       onChange={(e) => setMatcherMinAreaInput(e.target.value)}
-                      className="w-full h-11 px-3.5 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg tabular-nums focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3.5 text-base sm:text-sm glass-input rounded-xl tabular-nums"
                     />
                   </div>
 
                   <div>
-                    <span className="block text-xs font-medium text-slate-600 mb-1.5">
+                    <span className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                       حداقل تعداد خواب
                     </span>
                     <div className="grid grid-cols-4 gap-1.5">
@@ -632,8 +669,8 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                           onClick={() => setMatcherMinBedrooms(opt.val)}
                           className={`h-11 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                             matcherMinBedrooms === opt.val
-                              ? 'bg-[#16324F] text-white border-[#16324F]'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                              ? 'bg-gradient-to-l from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
+                              : 'bg-white/65 dark:bg-slate-800/55 text-slate-700 dark:text-slate-200 border-slate-300/60 dark:border-white/12 hover:bg-white dark:hover:bg-slate-800'
                           }`}
                         >
                           {opt.label}
@@ -646,11 +683,11 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
 
               {/* Ranked Matching Results */}
               <div className="lg:col-span-7 space-y-3.5">
-                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">
-                  <span className="text-sm font-semibold text-slate-900">
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-900/[0.08] dark:border-white/[0.1]">
+                  <span className="text-sm font-semibold text-slate-900 dark:text-white">
                     برترین فایل‌های منطبق با معیارهای شما
                   </span>
-                  <span className="text-xs text-slate-500 tabular-nums">
+                  <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                     نمایش ۳ پیشنهاد اول از {formatPersianNumber(SAMPLE_LISTINGS.length)} ملک
                   </span>
                 </div>
@@ -658,9 +695,9 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                 {matchedResults.map(({ listing, score, reasons }, index) => (
                   <div
                     key={listing.id}
-                    className="bg-[#F7F8FA] border border-slate-200/90 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4 items-stretch"
+                    className="glass-subtle rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row gap-4 items-stretch"
                   >
-                    <div className="w-full sm:w-40 aspect-[16/10] sm:aspect-[4/3] rounded-lg overflow-hidden bg-slate-200 shrink-0">
+                    <div className="w-full sm:w-40 aspect-[16/10] sm:aspect-[4/3] rounded-lg overflow-hidden bg-slate-200 dark:bg-slate-800 shrink-0">
                       <PropertyMedia
                         imageUrl={listing.imageUrl}
                         imageAlt={listing.imageAlt}
@@ -673,22 +710,22 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                     <div className="flex-1 min-w-0 flex flex-col justify-between gap-2">
                       <div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-medium text-slate-500">
+                          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                             اولویت {formatPersianNumber(index + 1)} · {PROPERTY_TYPE_LABELS[listing.type]} · {listing.neighborhood}
                           </span>
-                          <span className="text-xs sm:text-sm font-bold text-[#16324F] tabular-nums">
+                          <span className="text-xs sm:text-sm font-bold text-blue-700 dark:text-sky-300 tabular-nums">
                             تطبیق {formatPersianNumber(score)}٪
                           </span>
                         </div>
 
-                        <h4 className="text-sm sm:text-base font-semibold text-slate-900 mt-1 break-words">
+                        <h4 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white mt-1 break-words">
                           {listing.title}
                         </h4>
 
-                        <ul className="mt-2 space-y-1 text-xs text-slate-600">
+                        <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
                           {reasons.map((reason) => (
                             <li key={reason} className="flex items-start gap-1.5">
-                              <span className="text-[#16324F] font-semibold" aria-hidden="true">
+                              <span className="text-blue-700 dark:text-sky-300 font-semibold" aria-hidden="true">
                                 –
                               </span>
                               <span>{reason}</span>
@@ -697,14 +734,14 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                         </ul>
                       </div>
 
-                      <div className="pt-2 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-semibold text-slate-900 tabular-nums">
+                      <div className="pt-2 border-t border-slate-900/[0.08] dark:border-white/[0.1] flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-slate-900 dark:text-white tabular-nums">
                           {formatTomanCompact(listing.price)} · {listing.areaLabel}
                         </span>
                         <button
                           type="button"
                           onClick={() => onSelectListing(listing)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#16324F] hover:underline underline-offset-4 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline underline-offset-4 cursor-pointer"
                         >
                           <span>مشاهده جزئیات ملک</span>
                           <ArrowUpLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -720,20 +757,20 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
 
         {/* TAB 2: Smart Legal & Contract Assistant */}
         {activeTab === 'legal' && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-8 shadow-xs">
+          <div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
               <div className="lg:col-span-5 space-y-4">
                 <div>
-                  <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
                     بررسی متن مبایعه‌نامه و پرسش حقوقی
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
                     متن یک بند قراردادی یا سوال حقوقی ملکی را وارد کنید تا ریسک‌های احتمالی و بند پیشنهادی اصلاحی نمایش داده شود.
                   </p>
                 </div>
 
                 <div>
-                  <div className="text-xs font-medium text-slate-600 mb-2">
+                  <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-2">
                     نمونه پرسش‌ها و بندهای پرتکرار:
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -745,7 +782,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                           setLegalQuery(preset.text);
                           setSubmittedLegalText(preset.text);
                         }}
-                        className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer"
+                        className="min-h-[34px] px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-slate-900/[0.06] dark:bg-white/[0.08] hover:bg-slate-900/[0.12] dark:hover:bg-white/[0.14] rounded-md transition-colors cursor-pointer"
                       >
                         {preset.label}
                       </button>
@@ -763,7 +800,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   <div>
                     <label
                       htmlFor="legal-clause-input"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       متن بند قرارداد یا سوال شما
                     </label>
@@ -773,50 +810,50 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       value={legalQuery}
                       onChange={(e) => setLegalQuery(e.target.value)}
                       placeholder="مثال: در صورت تاخیر در تحویل ملک یا انتقال سند، وجه التزام چگونه محاسبه شود؟"
-                      className="w-full p-3.5 text-base sm:text-sm leading-relaxed text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F] focus:ring-1 focus:ring-[#16324F]"
+                      className="w-full p-3.5 text-base sm:text-sm leading-relaxed glass-input rounded-xl"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 text-sm font-medium mac-btn-primary rounded-lg transition-colors cursor-pointer"
                   >
                     <Scale className="w-4 h-4" aria-hidden="true" />
                     <span>تحلیل حقوقی و بررسی ریسک</span>
                   </button>
                 </form>
 
-                <p className="text-xs text-slate-500 leading-relaxed pt-1">
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
                   نکته: این ابزار پاسخ‌های آموزشی و چک‌لیست‌های قراردادی ارائه می‌دهد و جایگزین مشاوره وکیل دادگستری یا سردفتر رسمی نیست.
                 </p>
               </div>
 
-              <div className="lg:col-span-7 bg-[#F7F8FA] border border-slate-200/90 rounded-xl p-4 sm:p-6 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-200/80">
-                  <h4 className="text-base sm:text-lg font-semibold text-slate-900">
+              <div className="lg:col-span-7 glass-subtle rounded-2xl p-4 sm:p-6 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-900/[0.08] dark:border-white/[0.1]">
+                  <h4 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
                     {legalAnalysis.topicTitle}
                   </h4>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 shrink-0">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 shrink-0">
                     {legalAnalysis.riskLevel === 'بالا' ? (
-                      <AlertTriangle className="w-4 h-4 text-amber-700" aria-hidden="true" />
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" aria-hidden="true" />
                     ) : (
-                      <ShieldCheck className="w-4 h-4 text-[#16324F]" aria-hidden="true" />
+                      <ShieldCheck className="w-4 h-4 text-blue-700 dark:text-sky-300" aria-hidden="true" />
                     )}
                     <span>سطح ریسک حقوقی: {legalAnalysis.riskLevel}</span>
                   </span>
                 </div>
 
-                <p className="text-sm leading-relaxed text-slate-700">{legalAnalysis.summary}</p>
+                <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">{legalAnalysis.summary}</p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="bg-white border border-slate-200/80 rounded-xl p-4">
-                    <div className="text-xs font-semibold text-slate-900 mb-2.5">
+                  <div className="bg-white/65 dark:bg-slate-800/55 border border-white/75 dark:border-white/10 rounded-2xl p-4">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-white mb-2.5">
                       نقاط آسیب‌پذیر و ریسک‌ها
                     </div>
-                    <ul className="space-y-2 text-xs leading-relaxed text-slate-600">
+                    <ul className="space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                       {legalAnalysis.risks.map((risk) => (
                         <li key={risk} className="flex items-start gap-2">
-                          <span className="text-amber-700 font-bold" aria-hidden="true">
+                          <span className="text-amber-600 dark:text-amber-400 font-bold" aria-hidden="true">
                             !
                           </span>
                           <span>{risk}</span>
@@ -825,14 +862,14 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                     </ul>
                   </div>
 
-                  <div className="bg-white border border-slate-200/80 rounded-xl p-4">
-                    <div className="text-xs font-semibold text-slate-900 mb-2.5">
+                  <div className="bg-white/65 dark:bg-slate-800/55 border border-white/75 dark:border-white/10 rounded-2xl p-4">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-white mb-2.5">
                       چک‌لیست پیشگیری قبل از امضا
                     </div>
-                    <ul className="space-y-2 text-xs leading-relaxed text-slate-600">
+                    <ul className="space-y-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
                       {legalAnalysis.checklist.map((item) => (
                         <li key={item} className="flex items-start gap-2">
-                          <Check className="w-3.5 h-3.5 text-[#16324F] mt-0.5 shrink-0" aria-hidden="true" />
+                          <Check className="w-3.5 h-3.5 text-blue-700 dark:text-sky-300 mt-0.5 shrink-0" aria-hidden="true" />
                           <span>{item}</span>
                         </li>
                       ))}
@@ -840,19 +877,19 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   </div>
                 </div>
 
-                <div className="bg-white border border-slate-200/80 rounded-xl p-4">
+                <div className="bg-white/65 dark:bg-slate-800/55 border border-white/75 dark:border-white/10 rounded-2xl p-4">
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="text-xs font-semibold text-[#16324F]">
+                    <span className="text-xs font-semibold text-blue-700 dark:text-sky-300">
                       متن پیشنهادی جهت درج در قرارداد
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopyText(legalAnalysis.suggestedClause, 'clause')}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white cursor-pointer"
                     >
                       {copiedClause ? (
                         <>
-                          <Check className="w-3.5 h-3.5 text-[#16324F]" aria-hidden="true" />
+                          <Check className="w-3.5 h-3.5 text-blue-700 dark:text-sky-300" aria-hidden="true" />
                           <span>کپی شد</span>
                         </>
                       ) : (
@@ -863,7 +900,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       )}
                     </button>
                   </div>
-                  <p className="text-xs sm:text-sm leading-relaxed text-slate-700">
+                  <p className="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-200">
                     «{legalAnalysis.suggestedClause}»
                   </p>
                 </div>
@@ -874,15 +911,15 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
 
         {/* TAB 3: Auto-Listing Generator */}
         {activeTab === 'adgen' && (
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-8 shadow-xs">
+          <div>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
               {/* Seller Property Facts */}
               <div className="lg:col-span-6 space-y-4">
                 <div>
-                  <h3 className="text-base sm:text-lg font-semibold text-slate-900">
+                  <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
                     مشخصات ملک برای نگارش خودکار آگهی
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 mt-1">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
                     اطلاعات پایه را وارد کنید تا عنوان، متن تخصصی و خلاصه مشخصات آماده انتشار تولید شود.
                   </p>
                 </div>
@@ -891,7 +928,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   <div>
                     <label
                       htmlFor="ad-type"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       نوع ملک
                     </label>
@@ -899,10 +936,14 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       id="ad-type"
                       value={adType}
                       onChange={(e) => setAdType(e.target.value as PropertyType)}
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl"
                     >
                       {Object.entries(PROPERTY_TYPE_LABELS).map(([key, label]) => (
-                        <option key={key} value={key}>
+                        <option
+                          key={key}
+                          value={key}
+                          className="text-slate-900 bg-white dark:text-slate-100 dark:bg-slate-900"
+                        >
                           {label}
                         </option>
                       ))}
@@ -912,7 +953,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   <div>
                     <label
                       htmlFor="ad-hood"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       محله
                     </label>
@@ -920,10 +961,14 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       id="ad-hood"
                       value={adNeighborhood}
                       onChange={(e) => setAdNeighborhood(e.target.value as Neighborhood)}
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl"
                     >
                       {NEIGHBORHOOD_OPTIONS.map((hood) => (
-                        <option key={hood.name} value={hood.name}>
+                        <option
+                          key={hood.name}
+                          value={hood.name}
+                          className="text-slate-900 bg-white dark:text-slate-100 dark:bg-slate-900"
+                        >
                           {hood.name}
                         </option>
                       ))}
@@ -935,7 +980,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                   <div>
                     <label
                       htmlFor="ad-area"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       متراژ (متر)
                     </label>
@@ -945,13 +990,13 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       inputMode="numeric"
                       value={adAreaInput}
                       onChange={(e) => setAdAreaInput(e.target.value)}
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg tabular-nums focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl tabular-nums"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="ad-floor"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       طبقه
                     </label>
@@ -961,13 +1006,13 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       inputMode="numeric"
                       value={adFloorInput}
                       onChange={(e) => setAdFloorInput(e.target.value)}
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg tabular-nums focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl tabular-nums"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="ad-year"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       سال ساخت
                     </label>
@@ -977,13 +1022,13 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       inputMode="numeric"
                       value={adYearBuiltInput}
                       onChange={(e) => setAdYearBuiltInput(e.target.value)}
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg tabular-nums focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl tabular-nums"
                     />
                   </div>
                   <div>
                     <label
                       htmlFor="ad-price"
-                      className="block text-xs font-medium text-slate-600 mb-1.5"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5"
                     >
                       قیمت (میلیارد)
                     </label>
@@ -993,14 +1038,14 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                       inputMode="decimal"
                       value={adPriceBillionInput}
                       onChange={(e) => setAdPriceBillionInput(e.target.value)}
-                      className="w-full h-11 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg tabular-nums focus:outline-none focus:border-[#16324F]"
+                      className="w-full h-11 px-3 text-base sm:text-sm glass-input rounded-xl tabular-nums"
                     />
                   </div>
                 </div>
 
                 {(adType === 'apartment' || adType === 'house') && (
                   <div>
-                    <span className="block text-xs font-medium text-slate-600 mb-1.5">
+                    <span className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                       تعداد اتاق خواب
                     </span>
                     <div className="grid grid-cols-5 gap-1.5">
@@ -1011,8 +1056,8 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                           onClick={() => setAdBedrooms(count)}
                           className={`h-10 text-xs font-medium rounded-lg border transition-colors cursor-pointer tabular-nums ${
                             adBedrooms === count
-                              ? 'bg-[#16324F] text-white border-[#16324F]'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                              ? 'bg-gradient-to-l from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
+                              : 'bg-white/65 dark:bg-slate-800/55 text-slate-700 dark:text-slate-200 border-slate-300/60 dark:border-white/12 hover:bg-white dark:hover:bg-slate-800'
                           }`}
                         >
                           {formatPersianNumber(count)} خواب
@@ -1023,7 +1068,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                 )}
 
                 <div>
-                  <span className="block text-xs font-medium text-slate-600 mb-1.5">
+                  <span className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                     امکانات و نقاط قوت ملک
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1036,8 +1081,8 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                           onClick={() => toggleAdFeature(feat)}
                           className={`min-h-[38px] px-2.5 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                             active
-                              ? 'bg-[#16324F] text-white border-[#16324F]'
-                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                              ? 'bg-gradient-to-l from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
+                              : 'bg-white/65 dark:bg-slate-800/55 text-slate-700 dark:text-slate-200 border-slate-300/60 dark:border-white/12 hover:bg-white dark:hover:bg-slate-800'
                           }`}
                         >
                           {feat}
@@ -1048,7 +1093,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                 </div>
 
                 <div>
-                  <span className="block text-xs font-medium text-slate-600 mb-1.5">
+                  <span className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1.5">
                     لحن نگارش آگهی
                   </span>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -1063,8 +1108,8 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                         onClick={() => setAdTone(tone.id)}
                         className={`min-h-[40px] px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
                           adTone === tone.id
-                            ? 'bg-[#16324F] text-white border-[#16324F]'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            ? 'bg-gradient-to-l from-blue-600 to-indigo-600 text-white border-transparent shadow-sm'
+                            : 'bg-white/65 dark:bg-slate-800/55 text-slate-700 dark:text-slate-200 border-slate-300/60 dark:border-white/12 hover:bg-white dark:hover:bg-slate-800'
                         }`}
                       >
                         {tone.label}
@@ -1075,16 +1120,16 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
               </div>
 
               {/* Generated Ad Output */}
-              <div className="lg:col-span-6 bg-[#F7F8FA] border border-slate-200/90 rounded-xl p-4 sm:p-6 flex flex-col justify-between gap-5">
+              <div className="lg:col-span-6 glass-subtle rounded-2xl p-4 sm:p-6 flex flex-col justify-between gap-5">
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200/80">
-                    <span className="text-xs font-semibold text-slate-500">
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-900/[0.08] dark:border-white/[0.1]">
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                       پیش‌نمایش آگهی آماده انتشار
                     </span>
                     <button
                       type="button"
                       onClick={() => handleCopyText(generatedAd.fullText, 'ad')}
-                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-medium mac-btn-primary rounded-lg transition-colors cursor-pointer whitespace-nowrap"
                     >
                       {copiedAd ? (
                         <>
@@ -1100,27 +1145,27 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                     </button>
                   </div>
 
-                  <h4 className="text-base sm:text-lg font-semibold text-slate-900 leading-snug">
+                  <h4 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">
                     {generatedAd.headline}
                   </h4>
 
-                  <p className="text-sm leading-relaxed text-slate-700">{generatedAd.body}</p>
+                  <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">{generatedAd.body}</p>
 
-                  <div className="bg-white border border-slate-200/80 rounded-xl p-4 space-y-2">
-                    <div className="text-xs font-semibold text-slate-900 mb-1">
+                  <div className="bg-white/65 dark:bg-slate-800/55 border border-white/75 dark:border-white/10 rounded-2xl p-4 space-y-2">
+                    <div className="text-xs font-semibold text-slate-900 dark:text-white mb-1">
                       خلاصه مشخصات فنی
                     </div>
                     {generatedAd.specLines.map((line) => (
-                      <div key={line} className="text-xs sm:text-sm text-slate-700 tabular-nums">
+                      <div key={line} className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 tabular-nums">
                         {line}
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
+                <div className="pt-3 border-t border-slate-900/[0.08] dark:border-white/[0.1] flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                   <span>قیمت محاسبه‌شده هر متر مربع:</span>
-                  <span className="font-semibold text-slate-900">
+                  <span className="font-semibold text-slate-900 dark:text-white">
                     {formatTomanCompact(generatedAd.perSqmToman)}
                   </span>
                 </div>
@@ -1128,6 +1173,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
             </div>
           </div>
         )}
+        </MacWindow>
       </div>
     </section>
   );

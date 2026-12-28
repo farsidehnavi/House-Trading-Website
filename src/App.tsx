@@ -7,17 +7,21 @@ import {
   useNavigate,
   useSearchParams,
 } from 'react-router-dom';
+import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { HeroIntro } from './components/HeroIntro';
 import { LegalChatbotWidget } from './components/LegalChatbotWidget';
-import { ListingCard } from './components/ListingCard';
+import { CardOriginRect, ListingCard } from './components/ListingCard';
+import { MacDock } from './components/MacDock';
 import { NeighborhoodStrip } from './components/NeighborhoodStrip';
 import { PropertyComparisonSection } from './components/PropertyComparisonSection';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
 import { SearchFilterBar } from './components/SearchFilterBar';
 import { SmartAiToolsSection } from './components/SmartAiToolsSection';
 import { SmartCalculatorsSection } from './components/SmartCalculatorsSection';
+import { SpotlightSearch } from './components/SpotlightSearch';
 import { TopBar } from './components/TopBar';
 import { NEIGHBORHOOD_OPTIONS, SAMPLE_LISTINGS } from './data/sampleListings';
+import { useDayNightMode } from './hooks/useDayNightMode';
 import {
   BudgetRange,
   Neighborhood,
@@ -65,6 +69,7 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const timeMode = useDayNightMode();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<PropertyType | 'all'>('all');
@@ -75,14 +80,32 @@ export default function App() {
   });
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [selectedListingId, setSelectedListingId] = useState<string | null>(null);
+  const [modalOriginRect, setModalOriginRect] = useState<CardOriginRect | null>(null);
   const [comparedIds, setComparedIds] = useState<string[]>(loadInitialComparedIds);
+
+  // macOS Spotlight & Dock-controlled chatbot window states
+  const [isSpotlightOpen, setIsSpotlightOpen] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [isChatMinimized, setIsChatMinimized] = useState(false);
+
+  // Global Ctrl+K / Cmd+K shortcut for Spotlight Search
+  useEffect(() => {
+    const handleGlobalShortcut = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSpotlightOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalShortcut);
+    return () => window.removeEventListener('keydown', handleGlobalShortcut);
+  }, []);
 
   // Persist compare selections across route transitions and page reloads
   useEffect(() => {
     try {
       window.localStorage.setItem(COMPARED_STORAGE_KEY, JSON.stringify(comparedIds));
     } catch {
-      // Storage unavailable (private mode, quota, etc.)
+      // Storage unavailable
     }
   }, [comparedIds]);
 
@@ -101,7 +124,7 @@ export default function App() {
       const targetId = location.hash.slice(1);
       window.setTimeout(() => {
         document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
+      }, 120);
       return;
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -191,6 +214,11 @@ export default function App() {
     return SAMPLE_LISTINGS.find((item) => item.id === selectedListingId) ?? null;
   }, [selectedListingId]);
 
+  const openListingDetails = (listing: PropertyListing, originRect?: CardOriginRect) => {
+    setModalOriginRect(originRect ?? null);
+    setSelectedListingId(listing.id);
+  };
+
   const handleNeighborhoodChange = (hood: Neighborhood | 'all') => {
     setSelectedNeighborhood(hood);
     if (location.pathname === '/') {
@@ -245,218 +273,298 @@ export default function App() {
     ]);
   };
 
+  const handleToggleChat = () => {
+    if (isChatOpen) {
+      setIsChatOpen(false);
+      setIsChatMinimized(true);
+    } else {
+      setIsChatOpen(true);
+      setIsChatMinimized(false);
+    }
+  };
+
+  const handleCloseChat = () => {
+    setIsChatOpen(false);
+    setIsChatMinimized(false);
+  };
+
+  const handleMinimizeChat = () => {
+    setIsChatOpen(false);
+    setIsChatMinimized(true);
+  };
+
+  const pageTransition = {
+    initial: { opacity: 0, y: 18, scale: 0.99 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    exit: { opacity: 0, y: -10, scale: 0.99 },
+    transition: { type: 'spring' as const, stiffness: 320, damping: 28, mass: 0.72 },
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F8FA] text-slate-900 overflow-x-clip">
-      <TopBar onExploreListings={handleExploreListings} />
+    <MotionConfig reducedMotion="user">
+      {/* Persistent Soft Gradient Wallpaper synced with Day/Night */}
+      <div className="macos-wallpaper" aria-hidden="true" />
 
-      <main className="flex-1">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <>
-                <HeroIntro onBrowseClick={handleExploreListings} />
+      <div className="min-h-screen flex flex-col text-slate-900 dark:text-slate-100 overflow-x-clip">
+        <TopBar
+          onOpenSpotlight={() => setIsSpotlightOpen(true)}
+          timeMode={timeMode}
+        />
 
-                <SearchFilterBar
-                  searchQuery={searchQuery}
-                  onSearchChange={setSearchQuery}
-                  selectedType={selectedType}
-                  onTypeChange={setSelectedType}
-                  selectedBudget={selectedBudget}
-                  onBudgetChange={setSelectedBudget}
-                  selectedNeighborhood={selectedNeighborhood}
-                  onNeighborhoodChange={handleNeighborhoodChange}
-                  sortBy={sortBy}
-                  onSortChange={setSortBy}
-                  totalCount={SAMPLE_LISTINGS.length}
-                  filteredCount={filteredListings.length}
-                  onResetFilters={handleResetFilters}
-                />
+        <main className="flex-1 pb-24 md:pb-28">
+          <AnimatePresence mode="wait">
+            <Routes location={location} key={location.pathname}>
+              <Route
+                path="/"
+                element={
+                  <motion.div {...pageTransition}>
+                    <HeroIntro onBrowseClick={handleExploreListings} timeMode={timeMode} />
 
-                {/* Latest Listings Section */}
-                <section
-                  id="listings"
-                  aria-label="آخرین آگهی‌های ملک"
-                  className="pt-3 sm:pt-4 pb-16 scroll-mt-20"
-                >
-                  <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6 sm:mb-7">
-                      <div>
-                        <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
-                          آخرین آگهی‌های ملک
-                        </h2>
-                        <p className="text-sm text-slate-600 mt-1">
-                          برای مشاهده مشخصات فنی، نقشه محله و اطلاعات تماس مشاور، روی «مشاهده جزئیات» کلیک کنید.
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-3 shrink-0">
-                        {comparedIds.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => navigate('/comparison')}
-                            className="text-xs font-semibold text-[#16324F] hover:underline underline-offset-4 cursor-pointer tabular-nums"
-                          >
-                            مشاهده جدول مقایسه ({formatPersianNumber(comparedIds.length)} از ۳)
-                          </button>
+                    <SearchFilterBar
+                      searchQuery={searchQuery}
+                      onSearchChange={setSearchQuery}
+                      selectedType={selectedType}
+                      onTypeChange={setSelectedType}
+                      selectedBudget={selectedBudget}
+                      onBudgetChange={setSelectedBudget}
+                      selectedNeighborhood={selectedNeighborhood}
+                      onNeighborhoodChange={handleNeighborhoodChange}
+                      sortBy={sortBy}
+                      onSortChange={setSortBy}
+                      totalCount={SAMPLE_LISTINGS.length}
+                      filteredCount={filteredListings.length}
+                      onResetFilters={handleResetFilters}
+                    />
+
+                    {/* Latest Listings Section */}
+                    <section
+                      id="listings"
+                      aria-label="آخرین آگهی‌های ملک"
+                      className="pt-3 sm:pt-4 pb-8 scroll-mt-20"
+                    >
+                      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8">
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6 sm:mb-7">
+                          <div>
+                            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                              آخرین آگهی‌های ملک
+                            </h2>
+                            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                              برای مشاهده مشخصات فنی، نقشه محله و اطلاعات تماس مشاور، روی «مشاهده جزئیات» کلیک کنید.
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-3 shrink-0">
+                            {comparedIds.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => navigate('/comparison')}
+                                className="text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline underline-offset-4 cursor-pointer tabular-nums"
+                              >
+                                مشاهده جدول مقایسه ({formatPersianNumber(comparedIds.length)} از ۳)
+                              </button>
+                            )}
+                            <span className="text-xs font-medium text-slate-600 dark:text-slate-400 tabular-nums">
+                              {formatPersianNumber(filteredListings.length)} ملک منطبق با جستجو
+                            </span>
+                          </div>
+                        </div>
+
+                        {filteredListings.length > 0 ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                            {filteredListings.map((listing) => (
+                              <ListingCard
+                                key={listing.id}
+                                listing={listing}
+                                onSelect={openListingDetails}
+                                isCompared={comparedIds.includes(listing.id)}
+                                onToggleCompare={handleToggleCompare}
+                                compareFull={comparedIds.length >= 3}
+                              />
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="glass-panel rounded-[24px] p-10 text-center max-w-lg mx-auto">
+                            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                              ملکی با فیلترهای انتخابی شما یافت نشد
+                            </h3>
+                            <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">
+                              بازه بودجه را تغییر دهید، عبارت جستجو را پاک کنید یا همه انواع ملک را مشاهده نمایید.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={handleResetFilters}
+                              className="mac-btn-primary mt-5 px-5 py-2.5 text-sm font-semibold rounded-xl cursor-pointer"
+                            >
+                              پاک کردن همه فیلترها
+                            </button>
+                          </div>
                         )}
-                        <span className="text-xs font-medium text-slate-500 tabular-nums">
-                          {formatPersianNumber(filteredListings.length)} ملک منطبق با جستجو
-                        </span>
                       </div>
-                    </div>
-
-                    {filteredListings.length > 0 ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                        {filteredListings.map((listing) => (
-                          <ListingCard
-                            key={listing.id}
-                            listing={listing}
-                            onSelect={(item) => setSelectedListingId(item.id)}
-                            isCompared={comparedIds.includes(listing.id)}
-                            onToggleCompare={handleToggleCompare}
-                            compareFull={comparedIds.length >= 3}
-                          />
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="bg-white border border-slate-200/90 rounded-xl p-10 text-center max-w-lg mx-auto">
-                        <h3 className="text-base font-semibold text-slate-900">
-                          ملکی با فیلترهای انتخابی شما یافت نشد
-                        </h3>
-                        <p className="text-sm text-slate-600 mt-2">
-                          بازه بودجه را تغییر دهید، عبارت جستجو را پاک کنید یا همه انواع ملک را مشاهده نمایید.
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleResetFilters}
-                          className="mt-5 px-4 py-2.5 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer"
-                        >
-                          پاک کردن همه فیلترها
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </>
-            }
-          />
-
-          <Route
-            path="/comparison"
-            element={
-              <PropertyComparisonSection
-                comparedListings={comparedListings}
-                onRemove={(id) => setComparedIds((prev) => prev.filter((item) => item !== id))}
-                onClearAll={() => setComparedIds([])}
-                onSelectListing={(item) => setSelectedListingId(item.id)}
-                onLoadSamplePair={handleLoadSamplePair}
-                onBrowseListings={() => navigate('/#listings')}
+                    </section>
+                  </motion.div>
+                }
               />
-            }
-          />
 
-          <Route path="/calculators" element={<SmartCalculatorsSection />} />
+              <Route
+                path="/comparison"
+                element={
+                  <motion.div {...pageTransition}>
+                    <PropertyComparisonSection
+                      comparedListings={comparedListings}
+                      onRemove={(id) =>
+                        setComparedIds((prev) => prev.filter((item) => item !== id))
+                      }
+                      onClearAll={() => setComparedIds([])}
+                      onSelectListing={openListingDetails}
+                      onLoadSamplePair={handleLoadSamplePair}
+                      onBrowseListings={() => navigate('/#listings')}
+                    />
+                  </motion.div>
+                }
+              />
 
-          <Route
-            path="/ai-tools"
-            element={<SmartAiToolsSection onSelectListing={(item) => setSelectedListingId(item.id)} />}
-          />
+              <Route
+                path="/calculators"
+                element={
+                  <motion.div {...pageTransition}>
+                    <SmartCalculatorsSection />
+                  </motion.div>
+                }
+              />
 
-          <Route
-            path="/neighborhoods"
-            element={
-              <>
-                <NeighborhoodStrip
-                  selectedNeighborhood={selectedNeighborhood}
-                  onSelectNeighborhood={(hood) => setSelectedNeighborhood(hood)}
-                  listingCounts={neighborhoodCounts}
-                />
+              <Route
+                path="/ai-tools"
+                element={
+                  <motion.div {...pageTransition}>
+                    <SmartAiToolsSection onSelectListing={openListingDetails} />
+                  </motion.div>
+                }
+              />
 
-                <section
-                  aria-label="املاک محله انتخابی"
-                  className="py-10 sm:py-12 bg-[#F7F8FA] border-t border-slate-200/80"
-                >
-                  <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
-                      <div>
-                        <h3 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">
-                          {selectedNeighborhood === 'all'
-                            ? 'همه فایل‌های فعال در مناطق پنج‌گانه'
-                            : `فایل‌های فعال در ${selectedNeighborhood}`}
-                        </h3>
-                        <p className="text-sm text-slate-600 mt-1">
-                          {formatPersianNumber(neighborhoodPageListings.length)} ملک موجود برای بررسی جزئیات یا مقایسه
-                        </p>
+              <Route
+                path="/neighborhoods"
+                element={
+                  <motion.div {...pageTransition}>
+                    <NeighborhoodStrip
+                      selectedNeighborhood={selectedNeighborhood}
+                      onSelectNeighborhood={(hood) => setSelectedNeighborhood(hood)}
+                      listingCounts={neighborhoodCounts}
+                    />
+
+                    <section aria-label="املاک محله انتخابی" className="pb-8">
+                      <div className="max-w-[1280px] mx-auto px-3 sm:px-6 lg:px-8">
+                        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+                          <div>
+                            <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                              {selectedNeighborhood === 'all'
+                                ? 'همه فایل‌های فعال در مناطق پنج‌گانه'
+                                : `فایل‌های فعال در ${selectedNeighborhood}`}
+                            </h2>
+                            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                              {formatPersianNumber(neighborhoodPageListings.length)} ملک موجود برای بررسی جزئیات یا مقایسه
+                            </p>
+                          </div>
+                          {selectedNeighborhood !== 'all' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate(
+                                  `/?neighborhood=${encodeURIComponent(selectedNeighborhood)}#listings`
+                                )
+                              }
+                              className="self-start sm:self-auto text-xs font-semibold text-blue-700 dark:text-sky-300 hover:underline underline-offset-4 cursor-pointer"
+                            >
+                              جستجوی پیشرفته در {selectedNeighborhood}
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+                          {neighborhoodPageListings.map((listing) => (
+                            <ListingCard
+                              key={listing.id}
+                              listing={listing}
+                              onSelect={openListingDetails}
+                              isCompared={comparedIds.includes(listing.id)}
+                              onToggleCompare={handleToggleCompare}
+                              compareFull={comparedIds.length >= 3}
+                            />
+                          ))}
+                        </div>
                       </div>
-                      {selectedNeighborhood !== 'all' && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(`/?neighborhood=${encodeURIComponent(selectedNeighborhood)}#listings`)
-                          }
-                          className="self-start sm:self-auto text-xs font-semibold text-[#16324F] hover:underline underline-offset-4 cursor-pointer"
-                        >
-                          جستجوی پیشرفته در {selectedNeighborhood}
-                        </button>
-                      )}
-                    </div>
+                    </section>
+                  </motion.div>
+                }
+              />
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                      {neighborhoodPageListings.map((listing) => (
-                        <ListingCard
-                          key={listing.id}
-                          listing={listing}
-                          onSelect={(item) => setSelectedListingId(item.id)}
-                          isCompared={comparedIds.includes(listing.id)}
-                          onToggleCompare={handleToggleCompare}
-                          compareFull={comparedIds.length >= 3}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </section>
-              </>
-            }
-          />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AnimatePresence>
+        </main>
 
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-
-      {/* Quiet Footer */}
-      <footer className="border-t border-slate-200/80 bg-[#F7F8FA] py-6 sm:py-8">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 text-xs text-slate-500">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-semibold text-slate-800">گروه املاک کسترل</span>
-            <span aria-hidden="true">·</span>
-            <span>تهران، خیابان فرشته، پلاک ۴۱۰، طبقه سوم · تلفن: ۰۲۱-۲۲۶۴۸۱۰۰</span>
+        {/* Quiet Glass Footer */}
+        <footer className="pb-24 md:pb-24 px-3 sm:px-6 lg:px-8">
+          <div className="max-w-[1280px] mx-auto glass-subtle rounded-2xl px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="font-bold text-slate-900 dark:text-white">گروه املاک کسترل</span>
+              <span aria-hidden="true">·</span>
+              <span>تهران، خیابان فرشته، پلاک ۴۱۰، طبقه سوم · تلفن: ۰۲۱-۲۲۶۴۸۱۰۰</span>
+            </div>
+            <div>سامانه معرفی املاک، دستیار هوشمند و محاسبه‌گرهای تخصصی</div>
           </div>
-          <div>سامانه معرفی املاک، دستیار هوشمند و محاسبه‌گرهای تخصصی (نسخه نمونه)</div>
-        </div>
-      </footer>
+        </footer>
 
-      <PropertyDetailModal
-        listing={activeListing}
-        onClose={() => setSelectedListingId(null)}
-        hasPrev={selectedIndex > 0}
-        hasNext={selectedIndex >= 0 && selectedIndex < modalPool.length - 1}
-        onPrev={() => {
-          if (selectedIndex > 0) {
-            setSelectedListingId(modalPool[selectedIndex - 1].id);
-          }
-        }}
-        onNext={() => {
-          if (selectedIndex >= 0 && selectedIndex < modalPool.length - 1) {
-            setSelectedListingId(modalPool[selectedIndex + 1].id);
-          }
-        }}
-        isCompared={activeListing ? comparedIds.includes(activeListing.id) : false}
-        onToggleCompare={handleToggleCompare}
-        compareFull={comparedIds.length >= 3}
-      />
+        {/* Bottom macOS Dock (Desktop) / Tab Bar (Mobile) */}
+        <MacDock
+          comparedCount={comparedIds.length}
+          isChatOpen={isChatOpen}
+          isChatMinimized={isChatMinimized}
+          onToggleChat={handleToggleChat}
+          onOpenSpotlight={() => setIsSpotlightOpen(true)}
+        />
 
-      {/* Persistent Floating Legal & Municipal Consultation Chatbot */}
-      <LegalChatbotWidget />
-    </div>
+        {/* Ctrl/Cmd+K Spotlight Search */}
+        <SpotlightSearch
+          isOpen={isSpotlightOpen}
+          onClose={() => setIsSpotlightOpen(false)}
+          onSelectListing={(item) => openListingDetails(item)}
+          onOpenChat={() => {
+            setIsChatOpen(true);
+            setIsChatMinimized(false);
+          }}
+          onLoadSampleCompare={handleLoadSamplePair}
+        />
+
+        {/* Property Details macOS Window Modal */}
+        <PropertyDetailModal
+          listing={activeListing}
+          originRect={modalOriginRect}
+          onClose={() => setSelectedListingId(null)}
+          hasPrev={selectedIndex > 0}
+          hasNext={selectedIndex >= 0 && selectedIndex < modalPool.length - 1}
+          onPrev={() => {
+            if (selectedIndex > 0) {
+              setModalOriginRect(null);
+              setSelectedListingId(modalPool[selectedIndex - 1].id);
+            }
+          }}
+          onNext={() => {
+            if (selectedIndex >= 0 && selectedIndex < modalPool.length - 1) {
+              setModalOriginRect(null);
+              setSelectedListingId(modalPool[selectedIndex + 1].id);
+            }
+          }}
+          isCompared={activeListing ? comparedIds.includes(activeListing.id) : false}
+          onToggleCompare={handleToggleCompare}
+          compareFull={comparedIds.length >= 3}
+        />
+
+        {/* Dock-Controlled Gemini Legal & Municipal Chatbot Window */}
+        <LegalChatbotWidget
+          isOpen={isChatOpen}
+          onClose={handleCloseChat}
+          onMinimize={handleMinimizeChat}
+        />
+      </div>
+    </MotionConfig>
   );
 }

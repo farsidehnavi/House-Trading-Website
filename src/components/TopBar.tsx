@@ -1,42 +1,48 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import { Building2, Moon, Search, Sun } from 'lucide-react';
+import { DayNightMode } from '../hooks/useDayNightMode';
 
 interface TopBarProps {
-  onExploreListings: () => void;
+  onOpenSpotlight: () => void;
+  timeMode: DayNightMode;
 }
 
 const NAV_LINKS = [
   { label: 'صفحه اصلی', to: '/' },
-  { label: 'مقایسه املاک', to: '/comparison' },
+  { label: 'مقایسه', to: '/comparison' },
   { label: 'محاسبه‌گرها', to: '/calculators' },
   { label: 'دستیار هوشمند', to: '/ai-tools' },
   { label: 'محله‌ها', to: '/neighborhoods' },
 ];
 
-export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
-  const [mobileOpen, setMobileOpen] = useState(false);
-
-  const handleLinkClick = () => {
-    setMobileOpen(false);
-  };
+export const TopBar: React.FC<TopBarProps> = ({ onOpenSpotlight, timeMode }) => {
+  const isNight = timeMode === 'night';
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200/80">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 md:gap-8">
-        {/* Zone 1: Single-line Brand Wordmark */}
+    <div className="sticky top-2.5 z-30 px-3 sm:px-6 lg:px-8 pointer-events-none">
+      <header className="pointer-events-auto max-w-[1280px] mx-auto glass-menubar rounded-2xl h-12 sm:h-11 px-3 sm:px-4 flex items-center justify-between gap-3 sm:gap-6">
+        {/* Zone 1: Brand mark + single-line wordmark */}
         <Link
           to="/"
-          onClick={handleLinkClick}
-          className="font-display text-base min-[360px]:text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap truncate min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F]"
+          className="inline-flex items-center gap-2 min-w-0 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 rounded-lg"
         >
-          گروه املاک کسترل
+          <span
+            aria-hidden="true"
+            className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-white inline-flex items-center justify-center shadow-sm shrink-0"
+          >
+            <Building2 className="w-3.5 h-3.5" />
+          </span>
+          <span className="font-display text-sm sm:text-[15px] font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
+            گروه املاک کسترل
+          </span>
         </Link>
 
         {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="منوی اصلی"
-          className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
+          className="hidden md:flex items-center gap-1 text-xs lg:text-[13px] font-medium"
         >
           {NAV_LINKS.map((link) => (
             <NavLink
@@ -44,74 +50,60 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
               to={link.to}
               end={link.to === '/'}
               className={({ isActive }) =>
-                `whitespace-nowrap shrink-0 py-1 transition-colors underline-offset-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F] ${
+                `relative px-3 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ${
                   isActive
-                    ? 'text-[#16324F] font-semibold underline decoration-2 decoration-[#16324F]'
-                    : 'hover:text-slate-900 hover:underline decoration-slate-400'
+                    ? 'text-slate-950 dark:text-white font-semibold'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                 }`
               }
             >
-              {link.label}
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <motion.span
+                      layoutId="menubar-active-pill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      className="absolute inset-0 rounded-lg bg-white/85 dark:bg-white/15 border border-white/80 dark:border-white/15 shadow-xs"
+                    />
+                  )}
+                  <span className="relative z-10">{link.label}</span>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        {/* Zone 3: Single primary action + mobile menu trigger */}
+        {/* Zone 3: Automatic theme readout + Spotlight search trigger */}
         <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onExploreListings}
-            className="hidden md:inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#16324F]"
+          <span
+            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap"
+            title="حالت روز و شب به‌صورت خودکار از ساعت محلی شما تنظیم می‌شود (روز: ۶ تا ۱۸)"
           >
-            جستجوی املاک
-          </button>
+            {isNight ? (
+              <Moon className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
+            ) : (
+              <Sun className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
+            )}
+            <span>{isNight ? 'شب خودکار' : 'روز خودکار'}</span>
+          </span>
 
           <button
             type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
-            aria-label={mobileOpen ? 'بستن منو' : 'باز کردن منو'}
-            className="md:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-[#16324F]"
+            onClick={onOpenSpotlight}
+            aria-label="جستجوی سریع (Ctrl+K)"
+            className="inline-flex items-center gap-2 h-8 px-2.5 sm:px-3 rounded-lg bg-slate-900/[0.06] dark:bg-white/[0.1] hover:bg-slate-900/[0.1] dark:hover:bg-white/[0.16] border border-slate-900/[0.05] dark:border-white/[0.12] text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-blue-500"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile navigation drawer */}
-      {mobileOpen && (
-        <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-3">
-          <nav aria-label="منوی موبایل" className="flex flex-col gap-1">
-            {NAV_LINKS.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                end={link.to === '/'}
-                onClick={handleLinkClick}
-                className={({ isActive }) =>
-                  `min-h-[44px] flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
-                    isActive
-                      ? 'bg-[#16324F]/8 text-[#16324F] font-semibold'
-                      : 'font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-50'
-                  }`
-                }
-              >
-                {link.label}
-              </NavLink>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileOpen(false);
-                onExploreListings();
-              }}
-              className="mt-2 w-full min-h-[44px] px-4 py-2.5 text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer"
+            <Search className="w-3.5 h-3.5 text-slate-500 dark:text-slate-300" aria-hidden="true" />
+            <span className="hidden min-[400px]:inline">جستجو</span>
+            <kbd
+              dir="ltr"
+              className="hidden lg:inline-flex items-center px-1.5 py-0.5 text-[10px] font-semibold rounded bg-white/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-300/60 dark:border-white/15"
             >
-              جستجوی املاک
-            </button>
-          </nav>
+              ⌘K
+            </kbd>
+          </button>
         </div>
-      )}
-    </header>
+      </header>
+    </div>
   );
 };

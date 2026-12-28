@@ -101,13 +101,13 @@ export const NeighborhoodMapPreview: React.FC<NeighborhoodMapPreviewProps> = ({
   const scaleMeters = Math.round(300 / zoomLevel);
 
   return (
-    <div className="py-5 sm:py-6 border-b border-slate-200/80">
+    <div className="py-5 sm:py-6 border-b border-slate-900/[0.07] dark:border-white/[0.1]">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
             موقعیت تقریبی روی نقشه محله
           </h3>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             {profile.zoneLabel} · محدوده حدودی ملک جهت حفظ حریم خصوصی مالک نمایش داده می‌شود.
           </p>
         </div>
@@ -116,10 +116,10 @@ export const NeighborhoodMapPreview: React.FC<NeighborhoodMapPreviewProps> = ({
           type="button"
           onClick={() => setShowAmenities((prev) => !prev)}
           aria-pressed={showAmenities}
-          className={`self-start sm:self-auto inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+          className={`self-start sm:self-auto inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 text-xs font-medium rounded-xl border transition-colors cursor-pointer ${
             showAmenities
-              ? 'bg-[#16324F] text-white border-[#16324F]'
-              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              ? 'bg-gradient-to-l from-blue-600 to-indigo-600 text-white border-transparent'
+              : 'bg-white/75 dark:bg-slate-800/75 text-slate-700 dark:text-slate-200 border-slate-300/70 dark:border-white/15 hover:bg-white dark:hover:bg-slate-800'
           }`}
         >
           <Trees className="w-3.5 h-3.5" aria-hidden="true" />
@@ -127,7 +127,7 @@ export const NeighborhoodMapPreview: React.FC<NeighborhoodMapPreviewProps> = ({
         </button>
       </div>
 
-      <div className="relative rounded-xl overflow-hidden border border-slate-200/90 bg-[#EEF1F5]">
+      <div className="relative rounded-2xl overflow-hidden border border-slate-300/70 dark:border-white/15 bg-[#EEF1F5]">
         {/* Map SVG Canvas */}
         <div className="h-[220px] sm:h-[250px] w-full overflow-hidden relative">
           <svg
@@ -303,12 +303,12 @@ export const NeighborhoodMapPreview: React.FC<NeighborhoodMapPreviewProps> = ({
           </svg>
 
           {/* Top-Left Map Controls (Zoom & Reset) */}
-          <div className="absolute top-3 left-3 flex flex-col bg-white border border-slate-200/90 rounded-lg shadow-xs overflow-hidden">
+          <div className="absolute top-3 left-3 flex flex-col bg-white/85 dark:bg-slate-900/80 backdrop-blur-md border border-white/80 dark:border-white/15 rounded-xl shadow-sm overflow-hidden">
             <button
               type="button"
               onClick={() => setZoomLevel((z) => Math.min(1.6, Number((z + 0.2).toFixed(2))))}
               aria-label="بزرگنمایی نقشه"
-              className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 border-b border-slate-200/80 cursor-pointer transition-colors"
+              className="w-9 h-9 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border-b border-slate-900/[0.08] dark:border-white/10 cursor-pointer transition-colors"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -316,7 +316,7 @@ export const NeighborhoodMapPreview: React.FC<NeighborhoodMapPreviewProps> = ({
               type="button"
               onClick={() => setZoomLevel((z) => Math.max(0.9, Number((z - 0.2).toFixed(2))))}
               aria-label="کوچک‌نمایی نقشه"
-              className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 border-b border-slate-200/80 cursor-pointer transition-colors"
+              className="w-9 h-9 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border-b border-slate-900/[0.08] dark:border-white/10 cursor-pointer transition-colors"
             >
               <Minus className="w-4 h-4" />
             </button>
@@ -324,22 +324,22 @@ export const NeighborhoodMapPreview: React.FC<NeighborhoodMapPreviewProps> = ({
               type="button"
               onClick={() => setZoomLevel(1)}
               aria-label="بازنشانی نمای نقشه"
-              className="w-9 h-9 flex items-center justify-center text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors"
+              className="w-9 h-9 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 cursor-pointer transition-colors"
             >
               <LocateFixed className="w-4 h-4" />
             </button>
           </div>
 
           {/* Bottom-Right Address & Scale Footer */}
-          <div className="absolute bottom-2.5 right-2.5 left-2.5 sm:left-auto flex flex-wrap items-center justify-between sm:justify-start gap-2 bg-white/95 border border-slate-200/90 rounded-lg px-3 py-1.5 text-xs text-slate-700 shadow-xs">
+          <div className="absolute bottom-2.5 right-2.5 left-2.5 sm:left-auto flex flex-wrap items-center justify-between sm:justify-start gap-2 bg-white/88 dark:bg-slate-900/82 backdrop-blur-md border border-white/80 dark:border-white/15 rounded-xl px-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 shadow-sm">
             <span className="inline-flex items-center gap-1.5 min-w-0">
-              <MapPin className="w-3.5 h-3.5 text-[#16324F] shrink-0" aria-hidden="true" />
+              <MapPin className="w-3.5 h-3.5 text-blue-700 dark:text-sky-300 shrink-0" aria-hidden="true" />
               <span className="truncate font-medium">{address}</span>
             </span>
-            <span className="text-slate-400 hidden sm:inline" aria-hidden="true">
+            <span className="text-slate-400 dark:text-slate-500 hidden sm:inline" aria-hidden="true">
               |
             </span>
-            <span className="text-[11px] text-slate-500 tabular-nums shrink-0">
+            <span className="text-[11px] text-slate-600 dark:text-slate-300 tabular-nums shrink-0">
               شعاع تقریبی {formatPersianNumber(scaleMeters)} متر (بزرگنمایی {toPersianDigits(Math.round(zoomLevel * 100))}٪)
             </span>
           </div>
