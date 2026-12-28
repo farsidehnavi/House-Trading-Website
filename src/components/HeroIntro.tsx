@@ -1,70 +1,169 @@
-import React, { useState } from 'react';
-import { ArrowDownLeft, Moon, Sun } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowDownLeft } from 'lucide-react';
 import { GROUP_METRICS } from '../data/sampleListings';
-import { HeroLightingMode, HeroScene3D } from './HeroScene3D';
+
+export type HeroTimeMode = 'day' | 'night';
+
+const HERO_DAY_IMAGE = '/src/assets/images/hero_residence_day_clean_1798420978711.jpg';
+const HERO_NIGHT_IMAGE = '/src/assets/images/hero_residence_night_1798420959444.jpg';
+
+function getLocalHeroMode(date: Date = new Date()): HeroTimeMode {
+  const hour = date.getHours();
+  return hour >= 6 && hour < 18 ? 'day' : 'night';
+}
+
+function getMsUntilNextBoundary(date: Date = new Date()): number {
+  const next = new Date(date.getTime());
+  const hour = date.getHours();
+
+  if (hour < 6) {
+    next.setHours(6, 0, 0, 150);
+  } else if (hour < 18) {
+    next.setHours(18, 0, 0, 150);
+  } else {
+    next.setDate(next.getDate() + 1);
+    next.setHours(6, 0, 0, 150);
+  }
+
+  return Math.max(1000, next.getTime() - date.getTime());
+}
 
 interface HeroIntroProps {
   onBrowseClick: () => void;
 }
 
 export const HeroIntro: React.FC<HeroIntroProps> = ({ onBrowseClick }) => {
-  const [lightingMode, setLightingMode] = useState<HeroLightingMode>('day');
-  const isDusk = lightingMode === 'dusk';
+  const [timeMode, setTimeMode] = useState<HeroTimeMode>(() => getLocalHeroMode());
+  const [dayImgFailed, setDayImgFailed] = useState(false);
+  const [nightImgFailed, setNightImgFailed] = useState(false);
+
+  useEffect(() => {
+    const syncMode = () => {
+      const nextMode = getLocalHeroMode();
+      setTimeMode((prev) => (prev === nextMode ? prev : nextMode));
+    };
+
+    let timeoutId: number;
+    const scheduleBoundaryCheck = () => {
+      timeoutId = window.setTimeout(() => {
+        syncMode();
+        scheduleBoundaryCheck();
+      }, getMsUntilNextBoundary());
+    };
+
+    syncMode();
+    scheduleBoundaryCheck();
+
+    // Backup periodic check + visibility refresh (covers sleep/wake or timezone shifts)
+    const intervalId = window.setInterval(syncMode, 60_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        syncMode();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
+  const isNight = timeMode === 'night';
 
   return (
     <section id="about" aria-label="معرفی گروه املاک کسترل">
-      {/* Full-bleed interactive 3D hero stage */}
+      {/* Full-bleed architectural photography hero stage */}
       <div
-        className={`relative w-full min-h-[520px] sm:min-h-[560px] lg:min-h-[600px] overflow-hidden border-b transition-colors duration-500 ${
-          isDusk ? 'bg-[#0B1324] border-slate-800' : 'bg-[#DCE4EE] border-slate-200/80'
+        className={`relative w-full min-h-[500px] sm:min-h-[560px] lg:min-h-[600px] overflow-hidden border-b transition-colors duration-700 ${
+          isNight ? 'bg-[#0B1324] border-slate-800' : 'bg-[#DCE4EE] border-slate-200/80'
         }`}
       >
-        {/* 3D WebGL / fallback background */}
+        {/* Background day/night architectural photos with smooth crossfade */}
         <div className="absolute inset-0">
-          <HeroScene3D mode={lightingMode} />
+          {!dayImgFailed ? (
+            <img
+              src={HERO_DAY_IMAGE}
+              alt="نمای معماری مدرن یک مجتمع مسکونی لوکس در نور روز"
+              referrerPolicy="no-referrer"
+              onError={() => setDayImgFailed(true)}
+              className={`absolute inset-0 w-full h-full object-cover object-[28%_center] sm:object-left transition-opacity duration-700 ${
+                isNight ? 'opacity-0' : 'opacity-100'
+              }`}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 bg-gradient-to-br from-[#CBD9E8] via-[#DCE5EE] to-[#EFE8DC] transition-opacity duration-700 ${
+                isNight ? 'opacity-0' : 'opacity-100'
+              }`}
+            />
+          )}
+
+          {!nightImgFailed ? (
+            <img
+              src={HERO_NIGHT_IMAGE}
+              alt="نمای معماری مدرن یک مجتمع مسکونی لوکس با نورپردازی شب"
+              referrerPolicy="no-referrer"
+              onError={() => setNightImgFailed(true)}
+              className={`absolute inset-0 w-full h-full object-cover object-[28%_center] sm:object-left transition-opacity duration-700 ${
+                isNight ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 bg-gradient-to-br from-[#0A1120] via-[#132038] to-[#1E2E48] transition-opacity duration-700 ${
+                isNight ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          )}
         </div>
 
         {/* Mobile top-to-bottom readability scrim */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 lg:hidden transition-opacity duration-500"
+          className="pointer-events-none absolute inset-0 lg:hidden transition-opacity duration-700"
           style={{
-            background: isDusk
-              ? 'linear-gradient(180deg, rgba(11,19,36,0.90) 0%, rgba(11,19,36,0.70) 50%, rgba(11,19,36,0.28) 100%)'
-              : 'linear-gradient(180deg, rgba(247,248,250,0.94) 0%, rgba(247,248,250,0.76) 50%, rgba(247,248,250,0.16) 100%)',
-          }}
-        />
-        {/* Desktop RTL right-to-left readability scrim */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden lg:block absolute inset-0 transition-opacity duration-500"
-          style={{
-            background: isDusk
-              ? 'linear-gradient(270deg, rgba(11,19,36,0.92) 0%, rgba(11,19,36,0.74) 38%, rgba(11,19,36,0.20) 68%, rgba(11,19,36,0.04) 100%)'
-              : 'linear-gradient(270deg, rgba(247,248,250,0.95) 0%, rgba(247,248,250,0.78) 38%, rgba(247,248,250,0.18) 68%, rgba(247,248,250,0.02) 100%)',
+            background: isNight
+              ? 'linear-gradient(180deg, rgba(11,19,36,0.92) 0%, rgba(11,19,36,0.72) 52%, rgba(11,19,36,0.28) 100%)'
+              : 'linear-gradient(180deg, rgba(247,248,250,0.94) 0%, rgba(247,248,250,0.76) 52%, rgba(247,248,250,0.18) 100%)',
           }}
         />
 
-        {/* Foreground Hero Copy & Controls */}
-        <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 lg:py-16 min-h-[520px] sm:min-h-[560px] lg:min-h-[600px] flex flex-col justify-between gap-8">
-          <div className="max-w-xl pt-2 sm:pt-4 lg:pt-8">
+        {/* Desktop RTL right-to-left readability scrim */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute inset-0 transition-opacity duration-700"
+          style={{
+            background: isNight
+              ? 'linear-gradient(270deg, rgba(11,19,36,0.92) 0%, rgba(11,19,36,0.74) 40%, rgba(11,19,36,0.22) 70%, rgba(11,19,36,0.06) 100%)'
+              : 'linear-gradient(270deg, rgba(247,248,250,0.95) 0%, rgba(247,248,250,0.78) 40%, rgba(247,248,250,0.20) 70%, rgba(247,248,250,0.03) 100%)',
+          }}
+        />
+
+        {/* Foreground Hero Copy */}
+        <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20 min-h-[500px] sm:min-h-[560px] lg:min-h-[600px] flex flex-col justify-center">
+          <div className="max-w-xl">
             <p
-              className={`text-xs sm:text-sm font-medium mb-3 transition-colors duration-300 ${
-                isDusk ? 'text-amber-300/95' : 'text-[#16324F]'
+              className={`text-xs sm:text-sm font-medium mb-3 transition-colors duration-500 ${
+                isNight ? 'text-amber-300/95' : 'text-[#16324F]'
               }`}
             >
               مشاوره تخصصی املاک و مستغلات · تأسیس ۱۳۹۱
             </p>
             <h1
-              className={`font-display text-[clamp(1.85rem,4vw,3.2rem)] leading-[1.22] font-bold [text-wrap:balance] mb-4 sm:mb-5 transition-colors duration-300 ${
-                isDusk ? 'text-slate-50' : 'text-slate-900'
+              className={`font-display text-[clamp(1.85rem,4vw,3.2rem)] leading-[1.22] font-bold [text-wrap:balance] mb-4 sm:mb-5 transition-colors duration-500 ${
+                isNight ? 'text-slate-50' : 'text-slate-900'
               }`}
             >
               فضاهای برگزیده برای زندگی، ساخت‌وساز و تجارت شهری.
             </h1>
             <p
-              className={`text-sm sm:text-base leading-relaxed max-w-lg mb-6 sm:mb-7 transition-colors duration-300 ${
-                isDusk ? 'text-slate-200/95' : 'text-slate-700'
+              className={`text-sm sm:text-base leading-relaxed max-w-lg mb-7 sm:mb-8 transition-colors duration-500 ${
+                isNight ? 'text-slate-200/95' : 'text-slate-700'
               }`}
             >
               گروه املاک کسترل مجموعه‌ای منتخب از آپارتمان‌های مدرن، خانه‌های ویلایی، زمین‌های سنددار و املاک تجاری را در پنج منطقه اصلی شهر معرفی می‌کند.
@@ -75,7 +174,7 @@ export const HeroIntro: React.FC<HeroIntroProps> = ({ onBrowseClick }) => {
                 type="button"
                 onClick={onBrowseClick}
                 className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 text-sm font-medium rounded-lg transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                  isDusk
+                  isNight
                     ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 focus-visible:outline-amber-300'
                     : 'bg-[#16324F] hover:bg-[#1E4266] text-white focus-visible:outline-[#16324F]'
                 }`}
@@ -83,60 +182,16 @@ export const HeroIntro: React.FC<HeroIntroProps> = ({ onBrowseClick }) => {
                 <span>مشاهده آخرین املاک</span>
                 <ArrowDownLeft className="w-4 h-4" aria-hidden="true" />
               </button>
-              <a
-                href="#calculators"
+              <Link
+                to="/calculators"
                 className={`w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
-                  isDusk
-                    ? 'text-slate-100 hover:text-white bg-slate-900/65 hover:bg-slate-900/85 border border-white/15'
-                    : 'text-slate-800 hover:text-slate-950 bg-white/85 hover:bg-white border border-slate-300/70'
+                  isNight
+                    ? 'text-slate-100 hover:text-white bg-slate-900/65 hover:bg-slate-900/85 border border-white/20'
+                    : 'text-slate-800 hover:text-slate-950 bg-white/90 hover:bg-white border border-slate-300/80'
                 }`}
               >
                 محاسبه‌گرهای هوشمند ملکی
-              </a>
-            </div>
-          </div>
-
-          {/* Bottom-aligned compact Day / Dusk Lighting Toggle */}
-          <div className="flex items-center justify-between gap-4">
-            <div
-              role="group"
-              aria-label="حالت نورپردازی صحنه"
-              className={`inline-flex items-center gap-1 p-1 rounded-lg border transition-colors duration-300 ${
-                isDusk
-                  ? 'bg-slate-900/90 border-slate-700/80'
-                  : 'bg-white/95 border-slate-200/90 shadow-xs'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => setLightingMode('day')}
-                aria-pressed={lightingMode === 'day'}
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  lightingMode === 'day'
-                    ? 'bg-[#16324F] text-white'
-                    : isDusk
-                      ? 'text-slate-300 hover:text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Sun className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>روز</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLightingMode('dusk')}
-                aria-pressed={lightingMode === 'dusk'}
-                className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  lightingMode === 'dusk'
-                    ? 'bg-amber-400 text-slate-950'
-                    : isDusk
-                      ? 'text-slate-300 hover:text-white'
-                      : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>غروب</span>
-              </button>
+              </Link>
             </div>
           </div>
         </div>

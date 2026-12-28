@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 
 interface TopBarProps {
@@ -6,11 +7,11 @@ interface TopBarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'آخرین املاک', href: '#listings' },
-  { label: 'مقایسه املاک', href: '#comparison' },
-  { label: 'محاسبه‌گرها', href: '#calculators' },
-  { label: 'دستیار هوشمند', href: '#ai-tools' },
-  { label: 'محله‌ها', href: '#neighborhoods' },
+  { label: 'صفحه اصلی', to: '/' },
+  { label: 'مقایسه املاک', to: '/comparison' },
+  { label: 'محاسبه‌گرها', to: '/calculators' },
+  { label: 'دستیار هوشمند', to: '/ai-tools' },
+  { label: 'محله‌ها', to: '/neighborhoods' },
 ];
 
 export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
@@ -24,12 +25,13 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200/80">
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 md:gap-8">
         {/* Zone 1: Single-line Brand Wordmark */}
-        <a
-          href="#about"
+        <Link
+          to="/"
+          onClick={handleLinkClick}
           className="font-display text-base min-[360px]:text-lg sm:text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap truncate min-w-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F]"
         >
           گروه املاک کسترل
-        </a>
+        </Link>
 
         {/* Zone 2: Concise single-line navigation links */}
         <nav
@@ -37,13 +39,20 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
           className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
         >
           {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className="whitespace-nowrap shrink-0 py-1 hover:text-slate-900 hover:underline underline-offset-4 decoration-slate-400 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F]"
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.to === '/'}
+              className={({ isActive }) =>
+                `whitespace-nowrap shrink-0 py-1 transition-colors underline-offset-8 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#16324F] ${
+                  isActive
+                    ? 'text-[#16324F] font-semibold underline decoration-2 decoration-[#16324F]'
+                    : 'hover:text-slate-900 hover:underline decoration-slate-400'
+                }`
+              }
             >
               {link.label}
-            </a>
+            </NavLink>
           ))}
         </nav>
 
@@ -74,14 +83,21 @@ export const TopBar: React.FC<TopBarProps> = ({ onExploreListings }) => {
         <div className="md:hidden border-t border-slate-200/80 bg-white px-4 py-3">
           <nav aria-label="منوی موبایل" className="flex flex-col gap-1">
             {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.to === '/'}
                 onClick={handleLinkClick}
-                className="min-h-[44px] flex items-center px-3 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-50 rounded-lg transition-colors"
+                className={({ isActive }) =>
+                  `min-h-[44px] flex items-center px-3 py-2 text-sm rounded-lg transition-colors ${
+                    isActive
+                      ? 'bg-[#16324F]/8 text-[#16324F] font-semibold'
+                      : 'font-medium text-slate-700 hover:text-slate-900 hover:bg-slate-50'
+                  }`
+                }
               >
                 {link.label}
-              </a>
+              </NavLink>
             ))}
             <button
               type="button"

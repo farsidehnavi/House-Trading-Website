@@ -461,7 +461,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
     <section
       id="ai-tools"
       aria-label="دستیار هوشمند املاک"
-      className="py-12 sm:py-16 border-t border-slate-200/80 bg-[#F7F8FA] scroll-mt-16"
+      className="py-10 sm:py-14 bg-[#F7F8FA] min-h-[60vh] scroll-mt-16"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-2xl mb-6 sm:mb-8">
@@ -469,9 +469,9 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
             <Sparkles className="w-4 h-4" aria-hidden="true" />
             <span>دستیار هوشمند املاک</span>
           </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
             ابزارهای هوشمند تطبیق، حقوقی و تولید آگهی
-          </h2>
+          </h1>
           <p className="text-sm text-slate-600 mt-1.5">
             نیاز خرید خود را وارد کنید تا بهترین فایل‌ها امتیازدهی شوند، بندهای قرارداد را بررسی کنید یا آگهی حرفه‌ای بسازید.
           </p>

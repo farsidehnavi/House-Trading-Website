@@ -249,13 +249,13 @@ export const SmartCalculatorsSection: React.FC = () => {
     <section
       id="calculators"
       aria-label="محاسبه‌گرهای هوشمند ملکی"
-      className="py-12 sm:py-16 border-t border-slate-200/80 bg-[#F7F8FA] scroll-mt-16"
+      className="py-10 sm:py-14 bg-[#F7F8FA] min-h-[60vh] scroll-mt-16"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-7">
-          <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
             محاسبه‌گرهای هوشمند ملکی
-          </h2>
+          </h1>
           <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
             ابزارهای دقیق و سریع برای محاسبه حق‌الزحمه قانونی مشاور املاک، برآورد ارزش روز آپارتمان بر اساس میانگین منطقه و تحلیل سود سرمایه‌گذاری.
           </p>

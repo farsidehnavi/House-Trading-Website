@@ -15,6 +15,7 @@ interface PropertyComparisonSectionProps {
   onClearAll: () => void;
   onSelectListing: (listing: PropertyListing) => void;
   onLoadSamplePair: () => void;
+  onBrowseListings?: () => void;
 }
 
 const CURRENT_PERSIAN_YEAR = 1405;
@@ -34,21 +35,22 @@ export const PropertyComparisonSection: React.FC<PropertyComparisonSectionProps>
   onClearAll,
   onSelectListing,
   onLoadSamplePair,
+  onBrowseListings,
 }) => {
   return (
     <section
       id="comparison"
       aria-label="مقایسه هم‌زمان املاک"
-      className="py-12 sm:py-14 border-t border-slate-200/80 bg-white scroll-mt-16"
+      className="py-10 sm:py-14 bg-white min-h-[60vh] scroll-mt-16"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-7">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
               مقایسه هم‌زمان املاک
-            </h2>
+            </h1>
             <p className="text-sm text-slate-600 mt-1.5 max-w-2xl">
-              تا ۳ ملک را از فهرست بالا انتخاب کنید تا قیمت کل، قیمت هر متر مربع، سن بنا، محله، متراژ و امکانات آن‌ها را کنار هم مقایسه کنید.
+              تا ۳ ملک را از صفحه اصلی یا صفحه محله‌ها انتخاب کنید تا قیمت کل، قیمت هر متر مربع، سن بنا، محله، متراژ و امکانات آن‌ها را کنار هم مقایسه کنید.
             </p>
           </div>
 
@@ -84,13 +86,25 @@ export const PropertyComparisonSection: React.FC<PropertyComparisonSectionProps>
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onLoadSamplePair}
-              className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              مقایسه ۳ ملک نمونه
-            </button>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 w-full sm:w-auto">
+              <a
+                href="/"
+                onClick={(e) => {
+                  e.preventDefault();
+                  onBrowseListings?.();
+                }}
+                className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-medium text-[#16324F] bg-white border border-slate-300 hover:border-[#16324F] hover:bg-slate-50 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                انتخاب از فهرست املاک
+              </a>
+              <button
+                type="button"
+                onClick={onLoadSamplePair}
+                className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-medium text-white bg-[#16324F] hover:bg-[#1E4266] rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                مقایسه ۳ ملک نمونه
+              </button>
+            </div>
           </div>
         ) : (
           <div className="border border-slate-200/90 rounded-2xl overflow-hidden bg-white">

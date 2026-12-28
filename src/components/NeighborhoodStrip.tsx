@@ -18,14 +18,14 @@ export const NeighborhoodStrip: React.FC<NeighborhoodStripProps> = ({
     <section
       id="neighborhoods"
       aria-label="فهرست محله‌ها"
-      className="py-10 sm:py-12 border-t border-slate-200/80 bg-white scroll-mt-16"
+      className="py-10 sm:py-12 bg-white scroll-mt-16"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-7">
           <div>
-            <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
+            <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900">
               مناطق تحت پوشش
-            </h2>
+            </h1>
             <p className="text-sm text-slate-600 mt-1.5 max-w-xl">
               برای مشاهده فایل‌های فعال هر منطقه، محله مورد نظر را انتخاب کنید.
             </p>
