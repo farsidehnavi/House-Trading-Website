@@ -1,3 +1,5 @@
+import { GoogleGenAI } from '@google/genai';
+
 interface ChatMessageInput {
   role: 'user' | 'assistant';
   content: string;
@@ -18,6 +20,8 @@ interface ServerlessResponse {
   json?: (payload: unknown) => void;
 }
 
+const GEMINI_MODEL = 'gemini-helium';
+
 const SYSTEM_PROMPT = `شما «مشاور هوشمند حقوقی املاک و قوانین شهرداری» در سامانه گروه املاک کسترل هستید.
 وظیفه شما پاسخ‌گویی دقیق، ساختاریافته و کاربردی به زبان فارسی به پرسش‌های کاربران درباره:
 - قوانین معاملات ملکی، مبایعه‌نامه، قولنامه، کد رهگیری و سامانه کاتب/خودنویس
@@ -27,7 +31,7 @@ const SYSTEM_PROMPT = `شما «مشاور هوشمند حقوقی املاک و
 - مالیات نقل‌وانتقال، حق‌الزحمه مشاور املاک و حقوق موجر و مستأجر
 
 اصول پاسخ‌گویی:
-1. کوتاه، روشن و دسته‌بندی‌شده با تیتر یا خط‌تیره پاسخ دهید.
+1. کوتاه، روشن و دسته‌بندی‌شده با تیتر یا خط‌تیره (حداکثر حدود ۱۵۰ تا ۲۵۰ کلمه) پاسخ دهید.
 2. از ارائه حکم قطعی قضایی خودداری کنید و بر بررسی مدارک توسط وکیل دادگستری یا کارشناس رسمی تأکید داشته باشید.
 3. فقط به فارسی طبیعی و حرفه‌ای پاسخ دهید و هیچ‌گاه کلید یا اطلاعات فنی سرور را ذکر نکنید.`;
 
@@ -142,60 +146,65 @@ function sanitizeMessages(body: unknown): ChatMessageInput[] | null {
   return sanitized;
 }
 
-function buildDemoLegalReply(question: string): string {
-  const q = question.trim();
-
-  if (q.includes('ماده ۱۰۰') || q.includes('ماده 100') || q.includes('تخلف') || q.includes('جریمه')) {
-    return `درباره کمیسیون ماده ۱۰۰ شهرداری:
-- صلاحیت رسیدگی: رسیدگی به تخلفات ساختمانی مانند اضافه‌بنا، تغییر کاربری غیرمجاز و عدم رعایت تراکم یا پارکینگ در صلاحیت کمیسیون ماده ۱۰۰ است.
-- آرای احتمالی: بسته به نوع تخلف، رای می‌تواند شامل پرداخت جریمه نقدی، اعاده به وضع سابق یا در موارد حاد، تخریب باشد.
-- مهلت اعتراض: پس از ابلاغ رای بدوی، مالک معمولاً ۱۰ روز مهلت دارد تا اعتراض خود را در کمیسیون تجدیدنظر ماده ۱۰۰ ثبت کند.
-- توصیه عملی: پیش از خرید ملک، حتماً گواهی «عدم خلاف» و «پایان‌کار» به‌روز شهرداری را استعلام کنید تا بدهی تخلف به خریدار منتقل نشود.`;
+function buildConversationPrompt(messages: ChatMessageInput[]): string {
+  if (messages.length === 1) {
+    return messages[0].content;
   }
 
-  if (q.includes('جواز') || q.includes('پروانه') || q.includes('تراکم') || q.includes('دستور نقشه') || q.includes('شهرداری')) {
-    return `مراحل و نکات کلیدی اخذ جواز ساخت و تراکم شهرداری:
-- گام نخست: دریافت «دستور نقشه» از دفتر خدمات الکترونیک شهر برای مشخص شدن پهنه طرح تفصیلی، سطح اشغال و تعداد طبقات مجاز.
-- بررسی اصلاحی و گذر: میزان عقب‌نشینی ملک نسبت به عرض معبر در متراژ مفید ساخت بسیار تعیین‌کننده است.
-- طراحی و تاییدیه‌ها: تهیه نقشه‌های معماری، سازه و تاسیسات توسط مهندسان دارای پروانه اشتغال و تایید در سازمان نظام مهندسی.
-- پایان‌کار: پس از اتمام ساخت و رفع خلافی‌های احتمالی، برای صدور سند تک‌برگ تفکیکی باید گواهی پایان‌کار دریافت شود.`;
+  const history = messages
+    .slice(0, -1)
+    .map((m) => `${m.role === 'user' ? 'کاربر' : 'مشاور'}: ${m.content}`)
+    .join('\n\n');
+  const latest = messages[messages.length - 1];
+
+  return `تاریخچه گفتگو:\n${history}\n\nپیام جدید کاربر:\n${latest.content}`;
+}
+
+function getGeminiErrorStatus(err: unknown): number | undefined {
+  if (!err || typeof err !== 'object') return undefined;
+  const candidate = err as { status?: unknown; statusCode?: unknown; code?: unknown };
+  if (typeof candidate.status === 'number') return candidate.status;
+  if (typeof candidate.statusCode === 'number') return candidate.statusCode;
+  if (typeof candidate.code === 'number') return candidate.code;
+  return undefined;
+}
+
+function isTransientError(err: unknown): boolean {
+  const status = getGeminiErrorStatus(err);
+  return status === 500 || status === 503 || status === 504;
+}
+
+async function generateWithRetry(ai: GoogleGenAI, prompt: string): Promise<string> {
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const interaction = await ai.interactions.create({
+        model: GEMINI_MODEL,
+        input: prompt,
+        system_instruction: SYSTEM_PROMPT,
+        generation_config: {
+          thinking_level: 'low',
+        },
+        store: false,
+      });
+
+      const text = interaction.output_text?.trim();
+      if (!text) {
+        throw new Error('EMPTY_MODEL_OUTPUT');
+      }
+      return text;
+    } catch (err) {
+      lastError = err;
+      if (attempt === 0 && isTransientError(err)) {
+        await new Promise((resolve) => setTimeout(resolve, 650));
+        continue;
+      }
+      throw err;
+    }
   }
 
-  if (q.includes('سند') || q.includes('وجه التزام') || q.includes('تاخیر') || q.includes('دفترخانه')) {
-    return `نکات حقوقی انتقال سند رسمی و وجه التزام:
-- تعیین رقم دقیق خسارت: در مبایعه‌نامه حتماً مبلغ مقطوع روزانه یا درصد مشخصی به عنوان وجه التزام تاخیر در انتقال سند قید کنید.
-- حفظ اهرم مالی: عرف امن این است که حدود ۱۵ تا ۲۰ درصد ثمن معامله تا روز امضای سند رسمی در دفترخانه باقی بماند.
-- گواهی عدم حضور: در صورت حاضر نشدن طرف مقابل در تاریخ مقرر، اخذ گواهی عدم حضور از سردفتر شرط اصلی پیگیری حقوقی است.
-- استعلام‌های الزامی: پیش از پرداخت مرحله آخر، استعلام ثبتی، مفاصاحساب دارایی و عوارض نوسازی/شهرداری را بررسی کنید.`;
-  }
-
-  if (q.includes('مشارکت') || q.includes('سازنده') || q.includes('بلاعوض') || q.includes('پیش‌فروش') || q.includes('پیش خرید')) {
-    return `اصول کلیدی در قرارداد مشارکت در ساخت و پیش‌خرید:
-- انتقال مرحله‌ای سهم سازنده: قدرالسهم سازنده را یک‌جا منتقل نکنید؛ انتقال را به پیشرفت فیزیکی (جواز و اسکلت، نازک‌کاری، پایان‌کار) گره بزنید.
-- لیست متریال: برند، کیفیت و مشخصات فنی آسانسور، سنگ، پنجره و تاسیسات را به عنوان پیوست الزامی قرارداد امضا کنید.
-- تضمین زمان‌بندی: برای تاخیر در اخذ پروانه، سفت‌کاری و تحویل نهایی خسارت روزانه و شرط فسخ تعیین نمایید.
-- انطباق قانونی: در پیش‌خرید، پروانه ساختمانی معتبر، شناسه پلاک ثبتی و نحوه محاسبه اختلاف متراژ پس از تفکیک باید دقیق ثبت شود.`;
-  }
-
-  if (q.includes('چک') || q.includes('فسخ') || q.includes('صیاد') || q.includes('ثمن')) {
-    return `ضمانت پرداخت چک‌ها و شرط فسخ در معاملات ملکی:
-- ثبت صیادی: همه چک‌های ثمن معامله باید در سامانه صیاد به نام فروشنده ثبت و شناسه ۱۶ رقمی آن‌ها در مبایعه‌نامه درج شود.
-- شرط صریح فسخ: برگشت خوردن چک به‌تنهایی معامله را فسخ نمی‌کند؛ لازم است «حق فسخ یک‌طرفه فروشنده در صورت عدم وصول چک» صریحاً نوشته شود.
-- مهلت اعمال فسخ: معمولاً بازه ۳ تا ۵ روز کاری پس از سررسید و صدور گواهی عدم پرداخت برای ارسال اظهارنامه فسخ تعیین می‌شود.`;
-  }
-
-  if (q.includes('اجاره') || q.includes('رهن') || q.includes('ودیعه') || q.includes('موجر') || q.includes('مستأجر')) {
-    return `نکات مهم قراردادهای رهن و اجاره:
-- ثبت رسمی: قرارداد را با کد رهگیری معتبر و با بررسی سند مالکیت یا وکالت‌نامه رسمی موجر تنظیم کنید.
-- هزینه‌ها و تعمیرات: تعمیرات اساسی (موتورخانه، لوله‌کشی اصلی) بر عهده موجر و هزینه‌های مصرفی و جزئی بر عهده مستأجر است.
-- شرایط تخلیه و ودیعه: نحوه و زمان دقیق استرداد ودیعه، صورتجلسه تحویل تجهیزات ملک و خسارت تاخیر تخلیه را مکتوب نمایید.`;
-  }
-
-  return `پاسخ راهنمای اولیه درباره پرسش حقوقی و ملکی شما:
-- مدارک پایه: پیش از هر تعهد مالی، اصالت سند تک‌برگ، هویت مالک رسمی و وضعیت بازداشتی یا رهنی نبودن ملک را استعلام کنید.
-- وضعیت شهرداری: نبود بدهی عوارض نوسازی، گواهی عدم خلاف و انطباق پایان‌کار با وضع موجود ملک را بررسی نمایید.
-- شفافیت قراردادی: مبالغ، تاریخ دقیق تحویل، زمان حضور در دفترخانه، وجه التزام روزانه و تکلیف هزینه‌های انتقال را با عدد مشخص بنویسید.
-- اگر سوال مشخص‌تری درباره کمیسیون ماده ۱۰۰، جواز ساخت، مشارکت در ساخت، وجه التزام یا شرط فسخ دارید، بفرمایید تا جزئیات بیشتری ارائه شود.`;
+  throw lastError;
 }
 
 export default async function handler(req: ServerlessRequest, res: ServerlessResponse): Promise<void> {
@@ -219,61 +228,53 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
     return;
   }
 
-  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
-
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    sendJson(res, 200, {
-      reply: buildDemoLegalReply(lastUserMessage.content),
-      mode: 'demo',
+    sendJson(res, 503, {
+      error: 'کلید Gemini در متغیرهای محیطی سرور (GEMINI_API_KEY) تنظیم نشده است.',
     });
     return;
   }
 
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+
   try {
-    const upstreamResponse = await fetch('https://api.deepseek.com/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'deepseek-chat',
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-        temperature: 0.4,
-        max_tokens: 900,
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-
-    if (!upstreamResponse.ok) {
-      console.error('DeepSeek upstream error status:', upstreamResponse.status);
-      sendJson(res, 502, {
-        error: 'دریافت پاسخ از سرویس DeepSeek انجام نشد. لطفاً لحظاتی دیگر دوباره تلاش کنید.',
-      });
-      return;
-    }
-
-    const data = (await upstreamResponse.json()) as {
-      choices?: Array<{ message?: { content?: unknown } }>;
-    };
-
-    const reply = data?.choices?.[0]?.message?.content;
-    if (typeof reply !== 'string' || !reply.trim()) {
-      sendJson(res, 502, {
-        error: 'پاسخ معتبری از سرویس مشاور حقوقی دریافت نشد.',
-      });
-      return;
-    }
-
+    const reply = await generateWithRetry(ai, buildConversationPrompt(messages));
     sendJson(res, 200, {
-      reply: reply.trim(),
-      mode: 'live',
+      reply,
+      model: GEMINI_MODEL,
     });
   } catch (err) {
-    const errorName = err instanceof Error ? err.name : 'UnknownError';
-    console.error('DeepSeek request failed:', errorName);
+    const status = getGeminiErrorStatus(err);
+    const message = err instanceof Error ? err.message : '';
+    console.error('Gemini legal chat request failed:', status ?? message);
+
+    if (status === 403 || status === 400 || message.includes('API_KEY_INVALID') || message.includes('PERMISSION_DENIED')) {
+      sendJson(res, 502, {
+        error: 'کلید Gemini معتبر نیست یا مجوز دسترسی ندارد. لطفاً تنظیمات GEMINI_API_KEY را در بخش Secrets بررسی کنید.',
+      });
+      return;
+    }
+
+    if (status === 429 || message.includes('RESOURCE_EXHAUSTED')) {
+      sendJson(res, 429, {
+        error: 'سهمیه درخواست‌های رایگان Gemini موقتاً پر شده است. لطفاً کمی بعد دوباره تلاش کنید.',
+      });
+      return;
+    }
+
+    if (status === 404 || message.includes('NOT_FOUND')) {
+      sendJson(res, 502, {
+        error: 'مدل انتخاب‌شده Gemini در دسترس نیست.',
+      });
+      return;
+    }
+
     sendJson(res, 502, {
-      error: 'ارتباط با سرویس مشاور حقوقی با خطا یا تاخیر مواجه شد. لطفاً دوباره امتحان کنید.',
+      error: 'دریافت پاسخ از سرویس Gemini با خطا مواجه شد. لطفاً لحظاتی دیگر دوباره امتحان کنید.',
     });
   }
 }

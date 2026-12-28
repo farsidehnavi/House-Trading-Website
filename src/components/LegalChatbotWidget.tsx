@@ -12,7 +12,6 @@ interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
-  mode?: 'live' | 'demo';
   isError?: boolean;
 }
 
@@ -90,7 +89,6 @@ export const LegalChatbotWidget: React.FC = () => {
 
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
-        mode?: 'live' | 'demo';
         error?: string;
       };
 
@@ -115,7 +113,6 @@ export const LegalChatbotWidget: React.FC = () => {
           id: `a-${Date.now()}`,
           role: 'assistant',
           content: data.reply as string,
-          mode: data.mode === 'demo' ? 'demo' : 'live',
         },
       ]);
     } catch {
@@ -220,12 +217,6 @@ export const LegalChatbotWidget: React.FC = () => {
                   )}
                   {msg.isError ? <div>{msg.content}</div> : msg.content}
                 </div>
-
-                {msg.mode === 'demo' && (
-                  <span className="mt-1 px-1 text-[11px] font-medium text-amber-800">
-                    پاسخ نمایشی · کلید DeepSeek روی سرور تنظیم نشده است
-                  </span>
-                )}
               </div>
             ))}
 
