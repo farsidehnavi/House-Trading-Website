@@ -1,12 +1,10 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Moon, Search, Sun } from 'lucide-react';
-import { DayNightMode } from '../hooks/useDayNightMode';
+import { Search } from 'lucide-react';
 
 interface TopBarProps {
   onOpenSpotlight: () => void;
-  timeMode: DayNightMode;
 }
 
 const NAV_LINKS = [
@@ -17,8 +15,7 @@ const NAV_LINKS = [
   { label: 'محله‌ها', to: '/neighborhoods' },
 ];
 
-export const TopBar: React.FC<TopBarProps> = ({ onOpenSpotlight, timeMode }) => {
-  const isNight = timeMode === 'night';
+export const TopBar: React.FC<TopBarProps> = ({ onOpenSpotlight }) => {
 
   return (
     <div className="sticky top-2.5 z-30 px-3 sm:px-6 lg:px-8 pointer-events-none">
@@ -73,19 +70,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenSpotlight, timeMode }) => 
           ))}
         </nav>
 
-        {/* Zone 3: Automatic theme readout + Spotlight search trigger */}
+        {/* Zone 3: Spotlight search trigger */}
         <div className="flex items-center gap-2 shrink-0">
-          <span
-            className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap"
-            title="حالت روز و شب به‌صورت خودکار از ساعت محلی شما تنظیم می‌شود (روز: ۶ تا ۱۸)"
-          >
-            {isNight ? (
-              <Moon className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
-            ) : (
-              <Sun className="w-3.5 h-3.5 text-amber-500" aria-hidden="true" />
-            )}
-            <span>{isNight ? 'شب خودکار' : 'روز خودکار'}</span>
-          </span>
 
           <button
             type="button"

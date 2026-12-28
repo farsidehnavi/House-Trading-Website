@@ -307,10 +307,7 @@ export default function App() {
       <div className="macos-wallpaper" aria-hidden="true" />
 
       <div className="min-h-screen flex flex-col text-slate-900 dark:text-slate-100 overflow-x-clip">
-        <TopBar
-          onOpenSpotlight={() => setIsSpotlightOpen(true)}
-          timeMode={timeMode}
-        />
+        <TopBar onOpenSpotlight={() => setIsSpotlightOpen(true)} />
 
         <main className="flex-1 pb-24 md:pb-28">
           <AnimatePresence mode="wait">
