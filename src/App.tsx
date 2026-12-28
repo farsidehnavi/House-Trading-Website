@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Link,
   Navigate,
   Route,
   Routes,
@@ -505,7 +506,20 @@ export default function App() {
         <footer className="pb-24 md:pb-24 px-3 sm:px-6 lg:px-8">
           <div className="max-w-[1280px] mx-auto glass-subtle rounded-2xl px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-bold text-slate-900 dark:text-white">گروه املاک کسترل</span>
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500"
+              >
+                <img
+                  src="/logo/kestrel-icon.svg"
+                  alt=""
+                  aria-hidden="true"
+                  className="w-6 h-6 shrink-0"
+                />
+                <span className="font-display font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                  گروه املاک کسترل
+                </span>
+              </Link>
               <span aria-hidden="true">·</span>
               <span>تهران، خیابان فرشته، پلاک ۴۱۰، طبقه سوم · تلفن: ۰۲۱-۲۲۶۴۸۱۰۰</span>
             </div>

@@ -174,6 +174,14 @@ export const LegalChatbotWidget: React.FC<LegalChatbotWidgetProps> = ({
         >
           <MacWindow
             title="مشاور حقوقی املاک و شهرداری"
+            titleIcon={
+              <img
+                src="/logo/kestrel-icon.svg"
+                alt=""
+                aria-hidden="true"
+                className="w-5 h-5 shrink-0"
+              />
+            }
             onClose={handleFullClose}
             closeLabel="بستن و پاک‌کردن گفتگو"
             onMinimize={onMinimize}

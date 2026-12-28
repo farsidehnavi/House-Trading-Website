@@ -3,6 +3,7 @@ import { Maximize2, Minimize2, Minus, X } from 'lucide-react';
 
 interface MacWindowProps {
   title: string;
+  titleIcon?: React.ReactNode;
   subtitle?: string;
   onClose?: () => void;
   closeLabel?: string;
@@ -21,6 +22,7 @@ interface MacWindowProps {
 
 export const MacWindow: React.FC<MacWindowProps> = ({
   title,
+  titleIcon,
   subtitle,
   onClose,
   closeLabel = 'بستن پنجره',
@@ -95,9 +97,10 @@ export const MacWindow: React.FC<MacWindowProps> = ({
         <div className="min-w-0 flex-1 text-center">
           <div
             id={ariaLabelledBy}
-            className="text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-slate-100 truncate"
+            className="inline-flex items-center justify-center gap-2 max-w-full text-xs sm:text-[13px] font-semibold text-slate-800 dark:text-slate-100"
           >
-            {title}
+            {titleIcon}
+            <span className="truncate">{title}</span>
           </div>
           {subtitle && (
             <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">

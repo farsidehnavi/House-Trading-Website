@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Building2, Moon, Search, Sun } from 'lucide-react';
+import { Moon, Search, Sun } from 'lucide-react';
 import { DayNightMode } from '../hooks/useDayNightMode';
 
 interface TopBarProps {
@@ -28,12 +28,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenSpotlight, timeMode }) => 
           to="/"
           className="inline-flex items-center gap-2 min-w-0 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 rounded-lg"
         >
-          <span
+          <img
+            src="/logo/kestrel-icon.svg"
+            alt=""
             aria-hidden="true"
-            className="w-6 h-6 rounded-lg bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-400 text-white inline-flex items-center justify-center shadow-sm shrink-0"
-          >
-            <Building2 className="w-3.5 h-3.5" />
-          </span>
+            className="w-7 h-7 shrink-0"
+          />
           <span className="font-display text-sm sm:text-[15px] font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap truncate">
             گروه املاک کسترل
           </span>
