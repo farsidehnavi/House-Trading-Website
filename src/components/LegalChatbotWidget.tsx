@@ -42,6 +42,13 @@ export const LegalChatbotWidget: React.FC<LegalChatbotWidgetProps> = ({
 
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -84,12 +91,105 @@ export const LegalChatbotWidget: React.FC<LegalChatbotWidgetProps> = ({
       .slice(-14)
       .map((msg) => ({ role: msg.role, content: msg.content }));
 
+    const controller = new AbortController();
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = controller;
+
+    const assistantMsgId = `a-${Date.now()}`;
+
     try {
       const response = await fetch('/api/legal-chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: apiMessages }),
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream, application/json',
+        },
+        body: JSON.stringify({ messages: apiMessages, stream: true }),
+        signal: controller.signal,
       });
+
+      const contentType = response.headers.get('content-type') || '';
+
+      if (response.ok && contentType.includes('text/event-stream') && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let accumulated = '';
+        let createdBubble = false;
+        let streamError: string | null = null;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const blocks = buffer.split('\n\n');
+          buffer = blocks.pop() ?? '';
+
+          for (const block of blocks) {
+            const line = block
+              .split('\n')
+              .find((l) => l.startsWith('data:'));
+            if (!line) continue;
+
+            const rawJson = line.slice(5).trim();
+            if (!rawJson) continue;
+
+            let eventPayload: { type?: string; text?: string; error?: string } = {};
+            try {
+              eventPayload = JSON.parse(rawJson) as {
+                type?: string;
+                text?: string;
+                error?: string;
+              };
+            } catch {
+              continue;
+            }
+
+            if (eventPayload.type === 'delta' && eventPayload.text) {
+              accumulated += eventPayload.text;
+              if (!createdBubble) {
+                createdBubble = true;
+                setIsLoading(false);
+                setMessages((prev) => [
+                  ...prev,
+                  { id: assistantMsgId, role: 'assistant', content: accumulated },
+                ]);
+              } else {
+                const snapshot = accumulated;
+                setMessages((prev) =>
+                  prev.map((m) => (m.id === assistantMsgId ? { ...m, content: snapshot } : m))
+                );
+              }
+            } else if (eventPayload.type === 'error' && eventPayload.error) {
+              streamError = eventPayload.error;
+            }
+          }
+        }
+
+        if (streamError) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `err-${Date.now()}`,
+              role: 'assistant',
+              content: streamError,
+              isError: true,
+            },
+          ]);
+        } else if (!createdBubble) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: `err-${Date.now()}`,
+              role: 'assistant',
+              content: 'در حال حاضر دریافت پاسخ ممکن نیست. لطفاً دوباره تلاش کنید.',
+              isError: true,
+            },
+          ]);
+        }
+        return;
+      }
 
       const data = (await response.json().catch(() => ({}))) as {
         reply?: string;
@@ -114,12 +214,15 @@ export const LegalChatbotWidget: React.FC<LegalChatbotWidgetProps> = ({
       setMessages((prev) => [
         ...prev,
         {
-          id: `a-${Date.now()}`,
+          id: assistantMsgId,
           role: 'assistant',
           content: data.reply as string,
         },
       ]);
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
       setMessages((prev) => [
         ...prev,
         {
@@ -130,7 +233,10 @@ export const LegalChatbotWidget: React.FC<LegalChatbotWidgetProps> = ({
         },
       ]);
     } finally {
-      setIsLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsLoading(false);
+      }
     }
   };
 
@@ -147,6 +253,9 @@ export const LegalChatbotWidget: React.FC<LegalChatbotWidgetProps> = ({
   };
 
   const handleFullClose = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setIsLoading(false);
     setMessages([INITIAL_WELCOME]);
     setInputValue('');
     setIsExpanded(false);
@@ -195,7 +304,12 @@ export const LegalChatbotWidget: React.FC<LegalChatbotWidgetProps> = ({
               hasUserMessages ? (
                 <button
                   type="button"
-                  onClick={() => setMessages([INITIAL_WELCOME])}
+                  onClick={() => {
+                    abortControllerRef.current?.abort();
+                    abortControllerRef.current = null;
+                    setIsLoading(false);
+                    setMessages([INITIAL_WELCOME]);
+                  }}
                   aria-label="شروع گفتگوی جدید"
                   title="پاک کردن گفتگو"
                   className="w-7 h-7 rounded-lg inline-flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-900/10 dark:hover:bg-white/15 transition-colors cursor-pointer"

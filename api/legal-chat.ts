@@ -14,24 +14,28 @@ interface ServerlessRequest {
 
 interface ServerlessResponse {
   statusCode: number;
+  headersSent?: boolean;
   setHeader: (name: string, value: string) => void;
+  flushHeaders?: () => void;
+  write?: (chunk: string) => boolean | void;
   end: (chunk?: string) => void;
   status?: (code: number) => ServerlessResponse;
   json?: (payload: unknown) => void;
 }
 
-const GEMINI_MODEL = 'gemini-helium';
+const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const UPSTREAM_TIMEOUT_MS = 22_000;
 
-const SYSTEM_PROMPT = `شما «مشاور هوشمند حقوقی املاک و قوانین شهرداری» در سامانه گروه املاک کسترل هستید.
+const SYSTEM_PROMPT = `شما «مشاور هوشمند حقوقی املاک و قوانین شهرداری» در سامانه گروه املاک کسترل (اصفهان) هستید.
 وظیفه شما پاسخ‌گویی دقیق، ساختاریافته و کاربردی به زبان فارسی به پرسش‌های کاربران درباره:
 - قوانین معاملات ملکی، مبایعه‌نامه، قولنامه، کد رهگیری و سامانه کاتب/خودنویس
 - شرایط سند رسمی، استعلام ثبتی، وجه التزام تاخیر در انتقال سند، شرط فسخ و چک‌های صیادی
 - قراردادهای مشارکت در ساخت، پیش‌فروش ساختمان و تقسیم سهم مالک و سازنده
-- قوانین شهرداری تهران و شهرهای ایران، جواز ساخت، تراکم، دستور نقشه، سطح اشغال، عدم خلاف، پایان‌کار و کمیسیون ماده ۱۰۰
-- مالیات نقل‌وانتقال، حق‌الزحمه مشاور املاک و حقوق موجر و مستأجر
+- قوانین شهرداری اصفهان و سایر شهرهای ایران، جواز ساخت، تراکم، دستور نقشه، سطح اشغال، عدم خلاف، پایان‌کار و کمیسیون ماده ۱۰۰
+- مالیات نقل‌وانتقال و حق‌الزحمه مشاور املاک در معاملات خرید و فروش
 
 اصول پاسخ‌گویی:
-1. کوتاه، روشن و دسته‌بندی‌شده با تیتر یا خط‌تیره (حداکثر حدود ۱۵۰ تا ۲۵۰ کلمه) پاسخ دهید.
+1. کوتاه، روشن و دسته‌بندی‌شده با تیتر یا خط‌تیره (حداکثر حدود ۱۵۰ تا ۲۲۰ کلمه) پاسخ دهید.
 2. از ارائه حکم قطعی قضایی خودداری کنید و بر بررسی مدارک توسط وکیل دادگستری یا کارشناس رسمی تأکید داشته باشید.
 3. فقط به فارسی طبیعی و حرفه‌ای پاسخ دهید و هیچ‌گاه کلید یا اطلاعات فنی سرور را ذکر نکنید.`;
 
@@ -49,6 +53,13 @@ function sendJson(res: ServerlessResponse, statusCode: number, payload: unknown)
   res.statusCode = statusCode;
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(payload));
+}
+
+function writeSseEvent(res: ServerlessResponse, payload: Record<string, unknown>): void {
+  const chunk = `data: ${JSON.stringify(payload)}\n\n`;
+  if (typeof res.write === 'function') {
+    res.write(chunk);
+  }
 }
 
 async function readRequestBody(req: ServerlessRequest): Promise<unknown> {
@@ -169,42 +180,80 @@ function getGeminiErrorStatus(err: unknown): number | undefined {
   return undefined;
 }
 
-function isTransientError(err: unknown): boolean {
+function mapGeminiError(err: unknown): { statusCode: number; error: string } {
   const status = getGeminiErrorStatus(err);
-  return status === 500 || status === 503 || status === 504;
-}
+  const message = err instanceof Error ? err.message : '';
 
-async function generateWithRetry(ai: GoogleGenAI, prompt: string): Promise<string> {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const interaction = await ai.interactions.create({
-        model: GEMINI_MODEL,
-        input: prompt,
-        system_instruction: SYSTEM_PROMPT,
-        generation_config: {
-          thinking_level: 'low',
-        },
-        store: false,
-      });
-
-      const text = interaction.output_text?.trim();
-      if (!text) {
-        throw new Error('EMPTY_MODEL_OUTPUT');
-      }
-      return text;
-    } catch (err) {
-      lastError = err;
-      if (attempt === 0 && isTransientError(err)) {
-        await new Promise((resolve) => setTimeout(resolve, 650));
-        continue;
-      }
-      throw err;
-    }
+  if (
+    status === 401 ||
+    status === 403 ||
+    message.includes('API_KEY_INVALID') ||
+    message.includes('PERMISSION_DENIED')
+  ) {
+    return {
+      statusCode: 502,
+      error: 'کلید Gemini معتبر نیست یا مجوز دسترسی ندارد. لطفاً تنظیمات GEMINI_API_KEY را در بخش Secrets بررسی کنید.',
+    };
   }
 
-  throw lastError;
+  if (status === 429 || message.includes('RESOURCE_EXHAUSTED')) {
+    return {
+      statusCode: 429,
+      error: 'سهمیه درخواست‌های رایگان Gemini موقتاً پر شده است. لطفاً کمی بعد دوباره تلاش کنید.',
+    };
+  }
+
+  if (status === 404 || message.includes('NOT_FOUND')) {
+    return {
+      statusCode: 502,
+      error: 'مدل انتخاب‌شده Gemini در دسترس نیست.',
+    };
+  }
+
+  if (status === 408 || status === 504 || message.includes('TIMEOUT') || message.includes('ABORT')) {
+    return {
+      statusCode: 504,
+      error: 'زمان انتظار برای دریافت پاسخ به پایان رسید. لطفاً دوباره تلاش کنید.',
+    };
+  }
+
+  if (status === 400) {
+    return {
+      statusCode: 400,
+      error: 'درخواست ارسالی توسط سرویس Gemini پذیرفته نشد. لطفاً پیام خود را کوتاه‌تر یا واضح‌تر ارسال کنید.',
+    };
+  }
+
+  return {
+    statusCode: 502,
+    error: 'دریافت پاسخ از سرویس Gemini با خطا مواجه شد. لطفاً لحظاتی دیگر دوباره امتحان کنید.',
+  };
+}
+
+function wantsStreaming(req: ServerlessRequest, body: unknown): boolean {
+  const bodyStream =
+    body && typeof body === 'object' ? (body as { stream?: unknown }).stream === true : false;
+  const acceptHeader = req.headers?.accept;
+  const accept = Array.isArray(acceptHeader) ? acceptHeader.join(',') : acceptHeader || '';
+  return bodyStream || accept.includes('text/event-stream');
+}
+
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error('REQUEST_TIMEOUT'));
+    }, timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
 }
 
 export default async function handler(req: ServerlessRequest, res: ServerlessResponse): Promise<void> {
@@ -238,11 +287,94 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
 
   const ai = new GoogleGenAI({
     apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    httpOptions: {
+      headers: { 'User-Agent': 'aistudio-build' },
+      timeout: UPSTREAM_TIMEOUT_MS,
+    },
   });
 
+  const prompt = buildConversationPrompt(messages);
+  const shouldStream = wantsStreaming(req, body) && typeof res.write === 'function';
+
+  if (shouldStream) {
+    try {
+      const stream = await withTimeout(
+        ai.interactions.create({
+          model: GEMINI_MODEL,
+          input: prompt,
+          system_instruction: SYSTEM_PROMPT,
+          generation_config: {
+            thinking_level: 'minimal',
+          },
+          stream: true,
+          store: false,
+        }),
+        UPSTREAM_TIMEOUT_MS
+      );
+
+      res.statusCode = 200;
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      res.setHeader('X-Accel-Buffering', 'no');
+      res.flushHeaders?.();
+
+      let emittedText = false;
+      for await (const event of stream) {
+        if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+          emittedText = true;
+          writeSseEvent(res, { type: 'delta', text: event.delta.text });
+        }
+      }
+
+      if (!emittedText) {
+        writeSseEvent(res, {
+          type: 'error',
+          error: 'پاسخ خالی از سرویس Gemini دریافت شد. لطفاً دوباره امتحان کنید.',
+        });
+      } else {
+        writeSseEvent(res, { type: 'done', model: GEMINI_MODEL });
+      }
+      res.end();
+      return;
+    } catch (err) {
+      const status = getGeminiErrorStatus(err);
+      const message = err instanceof Error ? err.message : '';
+      console.error('Gemini legal chat stream failed:', status ?? message);
+
+      const mapped = mapGeminiError(err);
+      if (res.headersSent) {
+        writeSseEvent(res, { type: 'error', error: mapped.error });
+        res.end();
+      } else {
+        sendJson(res, mapped.statusCode, { error: mapped.error });
+      }
+      return;
+    }
+  }
+
   try {
-    const reply = await generateWithRetry(ai, buildConversationPrompt(messages));
+    const interaction = await withTimeout(
+      ai.interactions.create({
+        model: GEMINI_MODEL,
+        input: prompt,
+        system_instruction: SYSTEM_PROMPT,
+        generation_config: {
+          thinking_level: 'minimal',
+        },
+        store: false,
+      }),
+      UPSTREAM_TIMEOUT_MS
+    );
+
+    const reply = interaction.output_text?.trim();
+    if (!reply) {
+      sendJson(res, 502, {
+        error: 'پاسخ خالی از سرویس Gemini دریافت شد. لطفاً دوباره امتحان کنید.',
+      });
+      return;
+    }
+
     sendJson(res, 200, {
       reply,
       model: GEMINI_MODEL,
@@ -252,29 +384,7 @@ export default async function handler(req: ServerlessRequest, res: ServerlessRes
     const message = err instanceof Error ? err.message : '';
     console.error('Gemini legal chat request failed:', status ?? message);
 
-    if (status === 403 || status === 400 || message.includes('API_KEY_INVALID') || message.includes('PERMISSION_DENIED')) {
-      sendJson(res, 502, {
-        error: 'کلید Gemini معتبر نیست یا مجوز دسترسی ندارد. لطفاً تنظیمات GEMINI_API_KEY را در بخش Secrets بررسی کنید.',
-      });
-      return;
-    }
-
-    if (status === 429 || message.includes('RESOURCE_EXHAUSTED')) {
-      sendJson(res, 429, {
-        error: 'سهمیه درخواست‌های رایگان Gemini موقتاً پر شده است. لطفاً کمی بعد دوباره تلاش کنید.',
-      });
-      return;
-    }
-
-    if (status === 404 || message.includes('NOT_FOUND')) {
-      sendJson(res, 502, {
-        error: 'مدل انتخاب‌شده Gemini در دسترس نیست.',
-      });
-      return;
-    }
-
-    sendJson(res, 502, {
-      error: 'دریافت پاسخ از سرویس Gemini با خطا مواجه شد. لطفاً لحظاتی دیگر دوباره امتحان کنید.',
-    });
+    const mapped = mapGeminiError(err);
+    sendJson(res, mapped.statusCode, { error: mapped.error });
   }
 }
