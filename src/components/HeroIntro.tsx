@@ -177,7 +177,7 @@ export const HeroIntro: React.FC<HeroIntroProps> = ({ onBrowseClick, timeMode })
                   isNight ? 'text-slate-200/95' : 'text-slate-700'
                 }`}
               >
-                گروه املاک کسترل مجموعه‌ای منتخب از آپارتمان‌های مدرن، خانه‌های ویلایی، زمین‌های سنددار و املاک تجاری را در پنج منطقه اصلی شهر معرفی می‌کند.
+                گروه املاک کسترل مجموعه‌ای منتخب از آپارتمان‌های مدرن، خانه‌های ویلایی، زمین‌های سنددار و املاک تجاری فروشی را در پنج منطقه اصلی شهر اصفهان معرفی می‌کند.
               </p>
 
               <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -190,14 +190,14 @@ export const HeroIntro: React.FC<HeroIntroProps> = ({ onBrowseClick, timeMode })
                   <ArrowDownLeft className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <Link
-                  to="/calculators"
+                  to="/map"
                   className={`w-full sm:w-auto inline-flex items-center justify-center min-h-[46px] px-5 py-2.5 text-sm font-medium rounded-xl backdrop-blur-md transition-colors whitespace-nowrap shrink-0 border ${
                     isNight
                       ? 'text-white bg-white/10 hover:bg-white/18 border-white/20'
                       : 'text-slate-900 bg-white/75 hover:bg-white/95 border-white/90 shadow-xs'
                   }`}
                 >
-                  محاسبه‌گرهای هوشمند ملکی
+                  مشاهده نقشه اصفهان
                 </Link>
               </div>
             </motion.div>

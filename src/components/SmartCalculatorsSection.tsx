@@ -14,22 +14,18 @@ import { MacWindow } from './MacWindow';
 import { SegmentedControl } from './SegmentedControl';
 
 type CalculatorTab = 'commission' | 'estimator' | 'investment' | 'construction';
-type TransactionMode = 'sale' | 'rent';
 type LightingDirection = 'north' | 'south' | 'dual';
 
 export const SmartCalculatorsSection: React.FC = () => {
   const [activeTab, setActiveTab] = useState<CalculatorTab>('commission');
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // --- Tab 1: Commission Calculator State ---
-  const [txMode, setTxMode] = useState<TransactionMode>('sale');
-  const [salePriceBillionInput, setSalePriceBillionInput] = useState('25');
+  // --- Tab 1: Commission Calculator State (Sales Only) ---
+  const [salePriceBillionInput, setSalePriceBillionInput] = useState('16');
   const [commissionRatePct, setCommissionRatePct] = useState(0.5);
-  const [depositMillionInput, setDepositMillionInput] = useState('1200');
-  const [monthlyRentMillionInput, setMonthlyRentMillionInput] = useState('45');
 
   // --- Tab 2: Property Value Estimator State ---
-  const [estNeighborhood, setEstNeighborhood] = useState<Neighborhood>('شهرک غرب');
+  const [estNeighborhood, setEstNeighborhood] = useState<Neighborhood>('مرداویج و شیخ صدوق');
   const [estAreaInput, setEstAreaInput] = useState('135');
   const [estAgeYears, setEstAgeYears] = useState(4);
   const [estFloor, setEstFloor] = useState(3);
@@ -40,64 +36,43 @@ export const SmartCalculatorsSection: React.FC = () => {
   const [hasLobby, setHasLobby] = useState(false);
 
   // --- Tab 3: Investment Profit Calculator State ---
-  const [invPurchaseBillionInput, setInvPurchaseBillionInput] = useState('20');
-  const [invCostBillionInput, setInvCostBillionInput] = useState('1.2');
+  const [invPurchaseBillionInput, setInvPurchaseBillionInput] = useState('14');
+  const [invCostBillionInput, setInvCostBillionInput] = useState('0.8');
   const [invAppreciationPct, setInvAppreciationPct] = useState(28);
   const [invRentalYieldPct, setInvRentalYieldPct] = useState(4.5);
   const [invYears, setInvYears] = useState(3);
 
   // --- Tab 4: Construction & Partnership Calculator State ---
   const [landAreaInput, setLandAreaInput] = useState('400');
-  const [landPricePerSqmMillionInput, setLandPricePerSqmMillionInput] = useState('220');
+  const [landPricePerSqmMillionInput, setLandPricePerSqmMillionInput] = useState('140');
   const [permittedFloors, setPermittedFloors] = useState(5);
   const [coveragePct, setCoveragePct] = useState(60);
-  const [constructionCostPerSqmMillion, setConstructionCostPerSqmMillion] = useState(34);
+  const [constructionCostPerSqmMillion, setConstructionCostPerSqmMillion] = useState(30);
   const [ownerSharePct, setOwnerSharePct] = useState(60);
-  const [finishedUnitPriceMillionInput, setFinishedUnitPriceMillionInput] = useState('210');
+  const [finishedUnitPriceMillionInput, setFinishedUnitPriceMillionInput] = useState('130');
 
   // --- Calculations ---
   const commissionResults = useMemo(() => {
     const vatRate = 0.1;
-    if (txMode === 'sale') {
-      const priceBillion = parseNumericInput(salePriceBillionInput);
-      const totalDealToman = priceBillion * 1_000_000_000;
-      const feePerSide = totalDealToman * (commissionRatePct / 100);
-      const vatPerSide = feePerSide * vatRate;
-      const totalPerSide = feePerSide + vatPerSide;
-      return {
-        primaryLabel: 'حق‌الزحمه نهایی هر طرف (با مالیات)',
-        primaryValue: totalPerSide,
-        rows: [
-          { label: 'مبلغ کل معامله', value: formatTomanCompact(totalDealToman) },
-          {
-            label: `کمیسیون پایه هر طرف (${formatPersianDecimal(commissionRatePct)}٪)`,
-            value: formatTomanExact(feePerSide),
-          },
-          { label: 'مالیات بر ارزش افزوده (۱۰٪)', value: formatTomanExact(vatPerSide) },
-          { label: 'مجموع کمیسیون دو طرف', value: formatTomanExact(totalPerSide * 2) },
-        ],
-      };
-    }
-
-    const depositToman = parseNumericInput(depositMillionInput) * 1_000_000;
-    const rentToman = parseNumericInput(monthlyRentMillionInput) * 1_000_000;
-    const convertedRent = (depositToman / 1_000_000) * 30_000;
-    const equivalentMonthlyRent = rentToman + convertedRent;
-    const feePerSide = equivalentMonthlyRent * 0.25;
+    const priceBillion = parseNumericInput(salePriceBillionInput);
+    const totalDealToman = priceBillion * 1_000_000_000;
+    const feePerSide = totalDealToman * (commissionRatePct / 100);
     const vatPerSide = feePerSide * vatRate;
     const totalPerSide = feePerSide + vatPerSide;
-
     return {
-      primaryLabel: 'مبلغ نهایی کمیسیون هر طرف (موجر / مستأجر)',
+      primaryLabel: 'حق‌الزحمه نهایی هر طرف (با مالیات)',
       primaryValue: totalPerSide,
       rows: [
-        { label: 'اجاره معادل ماهانه (با تبدیل رهن)', value: formatTomanExact(equivalentMonthlyRent) },
-        { label: 'کمیسیون پایه هر طرف (۲۵٪ اجاره معادل)', value: formatTomanExact(feePerSide) },
+        { label: 'مبلغ کل معامله فروش', value: formatTomanCompact(totalDealToman) },
+        {
+          label: `کمیسیون پایه هر طرف (${formatPersianDecimal(commissionRatePct)}٪)`,
+          value: formatTomanExact(feePerSide),
+        },
         { label: 'مالیات بر ارزش افزوده (۱۰٪)', value: formatTomanExact(vatPerSide) },
-        { label: 'مجموع حق‌الزحمه قرارداد', value: formatTomanExact(totalPerSide * 2) },
+        { label: 'مجموع کمیسیون دو طرف', value: formatTomanExact(totalPerSide * 2) },
       ],
     };
-  }, [txMode, salePriceBillionInput, commissionRatePct, depositMillionInput, monthlyRentMillionInput]);
+  }, [salePriceBillionInput, commissionRatePct]);
 
   const estimatorResults = useMemo(() => {
     const hood = NEIGHBORHOOD_OPTIONS.find((item) => item.name === estNeighborhood) ?? NEIGHBORHOOD_OPTIONS[0];
@@ -250,13 +225,10 @@ export const SmartCalculatorsSection: React.FC = () => {
 
   const handleResetActiveTab = () => {
     if (activeTab === 'commission') {
-      setTxMode('sale');
-      setSalePriceBillionInput('25');
+      setSalePriceBillionInput('16');
       setCommissionRatePct(0.5);
-      setDepositMillionInput('1200');
-      setMonthlyRentMillionInput('45');
     } else if (activeTab === 'estimator') {
-      setEstNeighborhood('شهرک غرب');
+      setEstNeighborhood('مرداویج و شیخ صدوق');
       setEstAreaInput('135');
       setEstAgeYears(4);
       setEstFloor(3);
@@ -266,19 +238,19 @@ export const SmartCalculatorsSection: React.FC = () => {
       setHasStorage(true);
       setHasLobby(false);
     } else if (activeTab === 'investment') {
-      setInvPurchaseBillionInput('20');
-      setInvCostBillionInput('1.2');
+      setInvPurchaseBillionInput('14');
+      setInvCostBillionInput('0.8');
       setInvAppreciationPct(28);
       setInvRentalYieldPct(4.5);
       setInvYears(3);
     } else {
       setLandAreaInput('400');
-      setLandPricePerSqmMillionInput('220');
+      setLandPricePerSqmMillionInput('140');
       setPermittedFloors(5);
       setCoveragePct(60);
-      setConstructionCostPerSqmMillion(34);
+      setConstructionCostPerSqmMillion(30);
       setOwnerSharePct(60);
-      setFinishedUnitPriceMillionInput('210');
+      setFinishedUnitPriceMillionInput('130');
     }
   };
 
@@ -332,119 +304,59 @@ export const SmartCalculatorsSection: React.FC = () => {
           {activeTab === 'commission' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
               <div className="lg:col-span-7 space-y-5">
+                <div className="inline-flex items-center px-3 py-1.5 rounded-lg bg-blue-500/10 dark:bg-sky-400/15 border border-blue-500/20 dark:border-sky-400/25 text-xs font-semibold text-blue-700 dark:text-sky-300">
+                  ویژه معاملات خرید و فروش املاک اصفهان
+                </div>
+
                 <div>
-                  <span className="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-2">نوع قرارداد</span>
-                  <div className="inline-flex p-1 bg-slate-900/[0.06] dark:bg-white/[0.08] rounded-xl border border-slate-900/[0.05] dark:border-white/[0.1] w-full sm:w-auto">
-                    <button
-                      type="button"
-                      onClick={() => setTxMode('sale')}
-                      className={`flex-1 sm:flex-none min-h-[40px] px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                        txMode === 'sale'
-                          ? 'bg-white/95 dark:bg-slate-800/95 text-slate-950 dark:text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      خرید و فروش
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setTxMode('rent')}
-                      className={`flex-1 sm:flex-none min-h-[40px] px-5 py-2 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                        txMode === 'rent'
-                          ? 'bg-white/95 dark:bg-slate-800/95 text-slate-950 dark:text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      رهن و اجاره
-                    </button>
+                  <label htmlFor="calc-sale-price" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1.5">
+                    مبلغ کل معامله فروش (میلیارد تومان)
+                  </label>
+                  <input
+                    id="calc-sale-price"
+                    type="text"
+                    inputMode="decimal"
+                    value={salePriceBillionInput}
+                    onChange={(e) => setSalePriceBillionInput(e.target.value)}
+                    className="w-full h-11 px-3.5 text-base sm:text-sm glass-input rounded-xl tabular-nums"
+                  />
+                  <div className="flex flex-wrap gap-2 mt-2.5">
+                    {['8', '16', '25', '40'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setSalePriceBillionInput(preset)}
+                        className="px-3 py-1.5 text-xs font-medium bg-slate-900/[0.06] dark:bg-white/[0.08] hover:bg-slate-900/[0.12] dark:hover:bg-white/[0.14] text-slate-700 dark:text-slate-200 rounded-md transition-colors cursor-pointer tabular-nums"
+                      >
+                        {toPersianDigits(preset)} میلیارد
+                      </button>
+                    ))}
                   </div>
                 </div>
 
-                {txMode === 'sale' ? (
-                  <>
-                    <div>
-                      <label htmlFor="calc-sale-price" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1.5">
-                        مبلغ کل معامله (میلیارد تومان)
-                      </label>
-                      <input
-                        id="calc-sale-price"
-                        type="text"
-                        inputMode="decimal"
-                        value={salePriceBillionInput}
-                        onChange={(e) => setSalePriceBillionInput(e.target.value)}
-                        className="w-full h-11 px-3.5 text-base sm:text-sm glass-input rounded-xl tabular-nums"
-                      />
-                      <div className="flex flex-wrap gap-2 mt-2.5">
-                        {['12', '25', '40', '60'].map((preset) => (
-                          <button
-                            key={preset}
-                            type="button"
-                            onClick={() => setSalePriceBillionInput(preset)}
-                            className="px-3 py-1.5 text-xs font-medium bg-slate-900/[0.06] dark:bg-white/[0.08] hover:bg-slate-900/[0.12] dark:hover:bg-white/[0.14] text-slate-700 dark:text-slate-200 rounded-md transition-colors cursor-pointer tabular-nums"
-                          >
-                            {toPersianDigits(preset)} میلیارد
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label htmlFor="calc-rate" className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                          نرخ کمیسیون هر طرف
-                        </label>
-                        <span className="text-xs font-semibold text-blue-700 dark:text-sky-300 tabular-nums">
-                          {formatPersianDecimal(commissionRatePct)}٪
-                        </span>
-                      </div>
-                      <input
-                        id="calc-rate"
-                        type="range"
-                        min={0.25}
-                        max={1}
-                        step={0.05}
-                        value={commissionRatePct}
-                        onChange={(e) => setCommissionRatePct(Number(e.target.value))}
-                        className="w-full accent-blue-600 dark:accent-sky-400 cursor-pointer"
-                      />
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        نرخ متعارف اتحادیه املاک برای معاملات خرید و فروش معادل ۰٫۵٪ از هر طرف است.
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="calc-deposit" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1.5">
-                        مبلغ ودیعه / رهن (میلیون تومان)
-                      </label>
-                      <input
-                        id="calc-deposit"
-                        type="text"
-                        inputMode="decimal"
-                        value={depositMillionInput}
-                        onChange={(e) => setDepositMillionInput(e.target.value)}
-                        className="w-full h-11 px-3.5 text-base sm:text-sm glass-input rounded-xl tabular-nums"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="calc-rent" className="block text-xs font-medium text-slate-700 dark:text-slate-200 mb-1.5">
-                        اجاره ماهانه (میلیون تومان)
-                      </label>
-                      <input
-                        id="calc-rent"
-                        type="text"
-                        inputMode="decimal"
-                        value={monthlyRentMillionInput}
-                        onChange={(e) => setMonthlyRentMillionInput(e.target.value)}
-                        className="w-full h-11 px-3.5 text-base sm:text-sm glass-input rounded-xl tabular-nums"
-                      />
-                    </div>
-                    <p className="sm:col-span-2 text-xs text-slate-500 dark:text-slate-400">
-                      مبنای محاسبه: تبدیل هر ۱ میلیون تومان رهن به ۳۰ هزار تومان اجاره، و دریافت ۲۵٪ اجاره معادل از هر طرف به علاوه ۱۰٪ مالیات بر ارزش افزوده.
-                    </p>
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="calc-rate" className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                      نرخ کمیسیون هر طرف
+                    </label>
+                    <span className="text-xs font-semibold text-blue-700 dark:text-sky-300 tabular-nums">
+                      {formatPersianDecimal(commissionRatePct)}٪
+                    </span>
                   </div>
-                )}
+                  <input
+                    id="calc-rate"
+                    type="range"
+                    min={0.25}
+                    max={1}
+                    step={0.05}
+                    value={commissionRatePct}
+                    onChange={(e) => setCommissionRatePct(Number(e.target.value))}
+                    className="w-full accent-blue-600 dark:accent-sky-400 cursor-pointer"
+                  />
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    نرخ متعارف اتحادیه املاک برای معاملات خرید و فروش معادل ۰٫۵٪ از هر طرف است.
+                  </p>
+                </div>
               </div>
 
               {/* Results Card */}

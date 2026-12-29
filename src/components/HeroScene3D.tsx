@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { HERO_SHOWCASE_IMAGE } from '../data/sampleListings';
 import { buildArchitecturalScene } from './hero3d/buildArchitecturalScene';
+
+const HERO_SHOWCASE_IMAGE = '/src/assets/images/hero_residence_day_clean_1798420978711.jpg';
 
 export type HeroLightingMode = 'day' | 'dusk';
 

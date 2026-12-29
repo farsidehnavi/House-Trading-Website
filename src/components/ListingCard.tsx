@@ -5,8 +5,8 @@ import {
   useMotionValue,
   useSpring,
 } from 'motion/react';
-import { ArrowUpLeft, Check, GitCompareArrows } from 'lucide-react';
-import { PROPERTY_TYPE_LABELS } from '../data/sampleListings';
+import { ArrowUpLeft, Check, EyeOff, GitCompareArrows, Heart } from 'lucide-react';
+import { LISTING_STATUS_LABELS, PROPERTY_TYPE_LABELS } from '../data/sampleListings';
 import { useMotionCapabilities } from '../hooks/useMotionCapabilities';
 import { PropertyListing } from '../types/realEstate';
 import { formatPersianNumber, formatTomanCompact } from '../utils/persianFormat';
@@ -25,6 +25,8 @@ interface ListingCardProps {
   isCompared: boolean;
   onToggleCompare: (listing: PropertyListing) => void;
   compareFull: boolean;
+  isFavorite?: boolean;
+  onToggleFavorite?: (listingId: string) => void;
 }
 
 function buildKeySpecsLine(listing: PropertyListing): string {
@@ -48,6 +50,8 @@ export const ListingCard: React.FC<ListingCardProps> = ({
   isCompared,
   onToggleCompare,
   compareFull,
+  isFavorite = false,
+  onToggleFavorite,
 }) => {
   const disableAddCompare = !isCompared && compareFull;
   const cardRef = useRef<HTMLElement | null>(null);
@@ -170,14 +174,40 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           className="p-4 sm:p-5 pb-4 flex-1 flex flex-col w-full min-w-0"
           style={enableInteractive3D ? { transform: 'translateZ(14px)' } : undefined}
         >
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
-            <span className="font-semibold text-blue-700 dark:text-sky-300">
-              {PROPERTY_TYPE_LABELS[listing.type]}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{listing.neighborhood}</span>
-            <span aria-hidden="true">·</span>
-            <span>{listing.listedDate}</span>
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs text-slate-600 dark:text-slate-300">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-blue-700 dark:text-sky-300">
+                {PROPERTY_TYPE_LABELS[listing.type]}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{listing.neighborhood}</span>
+              {listing.isInternal && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                  <EyeOff className="w-2.5 h-2.5" />
+                  داخلی
+                </span>
+              )}
+              {listing.status !== 'approved' && (
+                <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                  {LISTING_STATUS_LABELS[listing.status]}
+                </span>
+              )}
+            </div>
+            {onToggleFavorite && (
+              <button
+                type="button"
+                onClick={() => onToggleFavorite(listing.id)}
+                aria-label={isFavorite ? 'حذف از علاقه‌مندی‌ها' : 'افزودن به علاقه‌مندی‌ها'}
+                aria-pressed={isFavorite}
+                className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                  isFavorite
+                    ? 'text-rose-500 bg-rose-500/15'
+                    : 'text-slate-400 hover:text-rose-500 hover:bg-rose-500/10'
+                }`}
+              >
+                <Heart className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`} />
+              </button>
+            )}
           </div>
 
           <h3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug mt-1.5 break-words">

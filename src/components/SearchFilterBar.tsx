@@ -31,10 +31,10 @@ const PROPERTY_TYPE_TABS: Array<{ value: PropertyType | 'all'; label: string }> 
 
 const BUDGET_OPTIONS: Array<{ value: BudgetRange; label: string }> = [
   { value: 'any', label: 'همه بودجه‌ها' },
-  { value: 'under-15b', label: 'تا ۱۵ میلیارد تومان' },
-  { value: '15b-30b', label: '۱۵ تا ۳۰ میلیارد تومان' },
-  { value: '30b-50b', label: '۳۰ تا ۵۰ میلیارد تومان' },
-  { value: '50b-plus', label: 'بالای ۵۰ میلیارد تومان' },
+  { value: 'under-10b', label: 'تا ۱۰ میلیارد تومان' },
+  { value: '10b-20b', label: '۱۰ تا ۲۰ میلیارد تومان' },
+  { value: '20b-35b', label: '۲۰ تا ۳۵ میلیارد تومان' },
+  { value: '35b-plus', label: 'بالای ۳۵ میلیارد تومان' },
 ];
 
 export const SearchFilterBar: React.FC<SearchFilterBarProps> = ({

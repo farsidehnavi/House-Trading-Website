@@ -9,6 +9,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
+import { AccountPage } from './components/AccountPage';
 import { HeroIntro } from './components/HeroIntro';
 import { LegalChatbotWidget } from './components/LegalChatbotWidget';
 import { CardOriginRect, ListingCard } from './components/ListingCard';
@@ -16,12 +17,14 @@ import { MacDock } from './components/MacDock';
 import { NeighborhoodStrip } from './components/NeighborhoodStrip';
 import { PropertyComparisonSection } from './components/PropertyComparisonSection';
 import { PropertyDetailModal } from './components/PropertyDetailModal';
+import { PropertyMapPage } from './components/PropertyMapPage';
 import { SearchFilterBar } from './components/SearchFilterBar';
 import { SmartAiToolsSection } from './components/SmartAiToolsSection';
 import { SmartCalculatorsSection } from './components/SmartCalculatorsSection';
 import { SpotlightSearch } from './components/SpotlightSearch';
 import { TopBar } from './components/TopBar';
-import { NEIGHBORHOOD_OPTIONS, SAMPLE_LISTINGS } from './data/sampleListings';
+import { AppStoreProvider, useAppStore } from './context/AppStoreContext';
+import { NEIGHBORHOOD_OPTIONS } from './data/sampleListings';
 import { useDayNightMode } from './hooks/useDayNightMode';
 import {
   BudgetRange,
@@ -33,7 +36,6 @@ import {
 import { formatPersianNumber } from './utils/persianFormat';
 
 const COMPARED_STORAGE_KEY = 'kestrel_compared_ids_v1';
-const VALID_LISTING_IDS = new Set(SAMPLE_LISTINGS.map((item) => item.id));
 const VALID_NEIGHBORHOODS = new Set<string>(NEIGHBORHOOD_OPTIONS.map((item) => item.name));
 
 function loadInitialComparedIds(): string[] {
@@ -43,7 +45,7 @@ function loadInitialComparedIds(): string[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((id): id is string => typeof id === 'string' && VALID_LISTING_IDS.has(id))
+      .filter((id): id is string => typeof id === 'string')
       .slice(0, 3);
   } catch {
     return [];
@@ -52,25 +54,26 @@ function loadInitialComparedIds(): string[] {
 
 function matchesBudget(price: number, budget: BudgetRange): boolean {
   switch (budget) {
-    case 'under-15b':
-      return price < 15_000_000_000;
-    case '15b-30b':
-      return price >= 15_000_000_000 && price <= 30_000_000_000;
-    case '30b-50b':
-      return price > 30_000_000_000 && price <= 50_000_000_000;
-    case '50b-plus':
-      return price > 50_000_000_000;
+    case 'under-10b':
+      return price < 10_000_000_000;
+    case '10b-20b':
+      return price >= 10_000_000_000 && price <= 20_000_000_000;
+    case '20b-35b':
+      return price > 20_000_000_000 && price <= 35_000_000_000;
+    case '35b-plus':
+      return price > 35_000_000_000;
     case 'any':
     default:
       return true;
   }
 }
 
-export default function App() {
+function AppContent() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const timeMode = useDayNightMode();
+  const { visibleListings, favoriteIds, toggleFavorite, incrementListingView } = useAppStore();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<PropertyType | 'all'>('all');
@@ -136,16 +139,16 @@ export default function App() {
     for (const hood of NEIGHBORHOOD_OPTIONS) {
       counts[hood.name] = 0;
     }
-    for (const item of SAMPLE_LISTINGS) {
+    for (const item of visibleListings) {
       counts[item.neighborhood] = (counts[item.neighborhood] || 0) + 1;
     }
     return counts;
-  }, []);
+  }, [visibleListings]);
 
   const filteredListings = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    const results = SAMPLE_LISTINGS.filter((listing) => {
+    const results = visibleListings.filter((listing) => {
       if (selectedType !== 'all' && listing.type !== selectedType) {
         return false;
       }
@@ -182,18 +185,31 @@ export default function App() {
       return [...results].sort((a, b) => b.price - a.price);
     }
     return results;
-  }, [searchQuery, selectedType, selectedBudget, selectedNeighborhood, sortBy]);
+  }, [visibleListings, searchQuery, selectedType, selectedBudget, selectedNeighborhood, sortBy]);
 
   const neighborhoodPageListings = useMemo(() => {
-    if (selectedNeighborhood === 'all') return SAMPLE_LISTINGS;
-    return SAMPLE_LISTINGS.filter((item) => item.neighborhood === selectedNeighborhood);
-  }, [selectedNeighborhood]);
+    if (selectedNeighborhood === 'all') return visibleListings;
+    return visibleListings.filter((item) => item.neighborhood === selectedNeighborhood);
+  }, [visibleListings, selectedNeighborhood]);
+
+  const visibleIdSet = useMemo(
+    () => new Set(visibleListings.map((item) => item.id)),
+    [visibleListings]
+  );
+
+  // Drop IDs from compare selection if they are no longer visible to the current user role
+  useEffect(() => {
+    setComparedIds((prev) => {
+      const next = prev.filter((id) => visibleIdSet.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [visibleIdSet]);
 
   const comparedListings = useMemo(() => {
     return comparedIds
-      .map((id) => SAMPLE_LISTINGS.find((item) => item.id === id))
+      .map((id) => visibleListings.find((item) => item.id === id))
       .filter((item): item is PropertyListing => Boolean(item));
-  }, [comparedIds]);
+  }, [comparedIds, visibleListings]);
 
   const modalPool = useMemo(() => {
     if (location.pathname === '/comparison' && comparedListings.length > 0) {
@@ -212,12 +228,13 @@ export default function App() {
 
   const activeListing: PropertyListing | null = useMemo(() => {
     if (!selectedListingId) return null;
-    return SAMPLE_LISTINGS.find((item) => item.id === selectedListingId) ?? null;
-  }, [selectedListingId]);
+    return visibleListings.find((item) => item.id === selectedListingId) ?? null;
+  }, [selectedListingId, visibleListings]);
 
   const openListingDetails = (listing: PropertyListing, originRect?: CardOriginRect) => {
     setModalOriginRect(originRect ?? null);
     setSelectedListingId(listing.id);
+    incrementListingView(listing.id);
   };
 
   const handleNeighborhoodChange = (hood: Neighborhood | 'all') => {
@@ -267,11 +284,12 @@ export default function App() {
   };
 
   const handleLoadSamplePair = () => {
-    setComparedIds([
-      'mercer-sky-residence',
-      'cedar-ridge-house',
-      'harborview-brick-terrace',
-    ]);
+    const sampleIds = ['isf-jolfa-sky', 'isf-mardavij-villa', 'isf-moshtagh-terrace'].filter(
+      (id) => visibleIdSet.has(id)
+    );
+    setComparedIds(
+      sampleIds.length > 0 ? sampleIds : visibleListings.slice(0, 3).map((item) => item.id)
+    );
   };
 
   const handleToggleChat = () => {
@@ -329,7 +347,7 @@ export default function App() {
                       onNeighborhoodChange={handleNeighborhoodChange}
                       sortBy={sortBy}
                       onSortChange={setSortBy}
-                      totalCount={SAMPLE_LISTINGS.length}
+                      totalCount={visibleListings.length}
                       filteredCount={filteredListings.length}
                       onResetFilters={handleResetFilters}
                     />
@@ -376,6 +394,8 @@ export default function App() {
                                 isCompared={comparedIds.includes(listing.id)}
                                 onToggleCompare={handleToggleCompare}
                                 compareFull={comparedIds.length >= 3}
+                                isFavorite={favoriteIds.includes(listing.id)}
+                                onToggleFavorite={toggleFavorite}
                               />
                             ))}
                           </div>
@@ -430,10 +450,31 @@ export default function App() {
               />
 
               <Route
+                path="/map"
+                element={
+                  <motion.div {...pageTransition}>
+                    <PropertyMapPage onSelectListing={openListingDetails} />
+                  </motion.div>
+                }
+              />
+
+              <Route
+                path="/account"
+                element={
+                  <motion.div {...pageTransition}>
+                    <AccountPage onSelectListing={openListingDetails} />
+                  </motion.div>
+                }
+              />
+
+              <Route
                 path="/ai-tools"
                 element={
                   <motion.div {...pageTransition}>
-                    <SmartAiToolsSection onSelectListing={openListingDetails} />
+                    <SmartAiToolsSection
+                      listings={visibleListings}
+                      onSelectListing={openListingDetails}
+                    />
                   </motion.div>
                 }
               />
@@ -454,7 +495,7 @@ export default function App() {
                           <div>
                             <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                               {selectedNeighborhood === 'all'
-                                ? 'همه فایل‌های فعال در مناطق پنج‌گانه'
+                                ? 'همه فایل‌های فعال در مناطق پنج‌گانه اصفهان'
                                 : `فایل‌های فعال در ${selectedNeighborhood}`}
                             </h2>
                             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
@@ -485,6 +526,8 @@ export default function App() {
                               isCompared={comparedIds.includes(listing.id)}
                               onToggleCompare={handleToggleCompare}
                               compareFull={comparedIds.length >= 3}
+                              isFavorite={favoriteIds.includes(listing.id)}
+                              onToggleFavorite={toggleFavorite}
                             />
                           ))}
                         </div>
@@ -518,9 +561,9 @@ export default function App() {
                 </span>
               </Link>
               <span aria-hidden="true">·</span>
-              <span>تهران، خیابان فرشته، پلاک ۴۱۰، طبقه سوم · تلفن: ۰۲۱-۲۲۶۴۸۱۰۰</span>
+              <span>اصفهان، چهارباغ بالا، مجتمع کوثر، طبقه سوم · تلفن: ۰۳۱-۳۶۲۸۴۱۰۰</span>
             </div>
-            <div>سامانه معرفی املاک، دستیار هوشمند و محاسبه‌گرهای تخصصی</div>
+            <div>سامانه فروش املاک اصفهان، نقشه تعاملی، دستیار هوشمند و محاسبه‌گرهای تخصصی</div>
           </div>
         </footer>
 
@@ -537,6 +580,7 @@ export default function App() {
         <SpotlightSearch
           isOpen={isSpotlightOpen}
           onClose={() => setIsSpotlightOpen(false)}
+          listings={visibleListings}
           onSelectListing={(item) => openListingDetails(item)}
           onOpenChat={() => {
             setIsChatOpen(true);
@@ -577,5 +621,13 @@ export default function App() {
         />
       </div>
     </MotionConfig>
+  );
+}
+
+export default function App() {
+  return (
+    <AppStoreProvider>
+      <AppContent />
+    </AppStoreProvider>
   );
 }

@@ -7,17 +7,20 @@ import {
   Calculator,
   GitCompareArrows,
   Home,
+  Map as MapIcon,
   MapPin,
   Scale,
   Search,
   Sparkles,
+  User,
 } from 'lucide-react';
-import { PROPERTY_TYPE_LABELS, SAMPLE_LISTINGS } from '../data/sampleListings';
+import { PROPERTY_TYPE_LABELS } from '../data/sampleListings';
 import { PropertyListing } from '../types/realEstate';
 import { formatTomanCompact } from '../utils/persianFormat';
 
 interface SpotlightSearchProps {
   isOpen: boolean;
+  listings: PropertyListing[];
   onClose: () => void;
   onSelectListing: (listing: PropertyListing) => void;
   onOpenChat: () => void;
@@ -36,6 +39,7 @@ interface SpotlightItem {
 
 export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
   isOpen,
+  listings,
   onClose,
   onSelectListing,
   onOpenChat,
@@ -85,12 +89,30 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
         action: () => navigate('/ai-tools'),
       },
       {
+        id: 'page-map',
+        group: 'صفحات',
+        title: 'نقشه تعاملی املاک اصفهان',
+        subtitle: 'جستجو روی نقشه با خوشه‌بندی نشانگرها',
+        icon: <MapIcon className="w-4 h-4 text-teal-500" />,
+        keywords: 'نقشه اصفهان لوکیشن موقعیت مارکر',
+        action: () => navigate('/map'),
+      },
+      {
+        id: 'page-account',
+        group: 'صفحات',
+        title: 'حساب کاربری و پنل نقش‌ها',
+        subtitle: 'مدیر، مشاور، مالک/سازنده و خریدار',
+        icon: <User className="w-4 h-4 text-blue-600" />,
+        keywords: 'حساب ورود ثبت نام پنل مدیر مشاور مالک سازنده خریدار علاقه‌مندی',
+        action: () => navigate('/account'),
+      },
+      {
         id: 'page-neighborhoods',
         group: 'صفحات',
-        title: 'محله‌ها و مناطق تحت پوشش',
-        subtitle: 'فرشته، نیاوران، شهرک غرب، سعادت‌آباد، پردیس و لواسان',
+        title: 'محله‌ها و مناطق اصفهان',
+        subtitle: 'چهارباغ بالا، مرداویج، عباس‌آباد، سپاهان‌شهر و مشتاق',
         icon: <MapPin className="w-4 h-4 text-emerald-500" />,
-        keywords: 'محله منطقه فرشته الهیه نیاوران شهرک غرب سعادت آباد پردیس لواسان',
+        keywords: 'محله منطقه چهارباغ جلفا مرداویج شیخ صدوق عباس آباد سپاهان شهر مشتاق باغ غدیر اصفهان',
         action: () => navigate('/neighborhoods'),
       },
     ];
@@ -119,7 +141,7 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
       },
     ];
 
-    const listings: SpotlightItem[] = SAMPLE_LISTINGS.map((listing) => ({
+    const listingItems: SpotlightItem[] = listings.map((listing) => ({
       id: `listing-${listing.id}`,
       group: 'املاک',
       title: listing.title,
@@ -136,8 +158,8 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
       action: () => onSelectListing(listing),
     }));
 
-    return [...listings, ...pages, ...actions];
-  }, [navigate, onOpenChat, onLoadSampleCompare, onSelectListing]);
+    return [...listingItems, ...pages, ...actions];
+  }, [listings, navigate, onOpenChat, onLoadSampleCompare, onSelectListing]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();

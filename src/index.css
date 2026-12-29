@@ -216,3 +216,105 @@
     scroll-behavior: auto;
   }
 }
+
+/* Leaflet + MarkerCluster harmonious macOS styling */
+.leaflet-container {
+  font-family: var(--font-sans) !important;
+  background: #e8eef5;
+}
+
+.dark .leaflet-container {
+  background: #0e1629;
+}
+
+.dark .leaflet-tile-pane {
+  filter: brightness(0.76) contrast(1.06) saturate(0.78) hue-rotate(185deg) invert(0.92);
+}
+
+.kestrel-cluster-icon {
+  background: transparent;
+  border: none;
+}
+
+.kestrel-cluster-bubble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13px;
+  border: 3px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 10px 22px -6px rgba(37, 99, 235, 0.65);
+}
+
+.kestrel-cluster-bubble--lg {
+  width: 48px;
+  height: 48px;
+  font-size: 14px;
+}
+
+.kestrel-pin-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.kestrel-pin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.45);
+  transform: translate(-50%, -50%);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.kestrel-pin-pill:hover,
+.kestrel-pin-pill--active {
+  transform: translate(-50%, -58%) scale(1.08);
+  background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+  box-shadow: 0 12px 24px -6px rgba(14, 165, 233, 0.65);
+}
+
+.kestrel-pin-pill--internal {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+}
+
+.leaflet-control-attribution {
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  backdrop-filter: blur(8px);
+}
+
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.75) !important;
+  color: #cbd5e1 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #7dd3fc !important;
+}
+
+.leaflet-control-zoom a {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #0f172a !important;
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  backdrop-filter: blur(10px);
+}
+
+.dark .leaflet-control-zoom a {
+  background: rgba(15, 23, 42, 0.82) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+

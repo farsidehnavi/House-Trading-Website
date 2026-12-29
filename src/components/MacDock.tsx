@@ -11,10 +11,12 @@ import {
   Calculator,
   GitCompareArrows,
   Home,
+  Map as MapIcon,
   MapPin,
   Scale,
   Search,
   Sparkles,
+  User,
 } from 'lucide-react';
 import { useMotionCapabilities } from '../hooks/useMotionCapabilities';
 import { formatPersianNumber } from '../utils/persianFormat';
@@ -140,6 +142,16 @@ export const MacDock: React.FC<MacDockProps> = ({
       onClick: () => navigate('/'),
     },
     {
+      id: 'map',
+      label: 'نقشه املاک اصفهان',
+      shortLabel: 'نقشه',
+      icon: MapIcon,
+      gradient: 'bg-gradient-to-br from-teal-500 to-emerald-600',
+      path: '/map',
+      active: location.pathname === '/map',
+      onClick: () => navigate('/map'),
+    },
+    {
       id: 'comparison',
       label: 'مقایسه املاک',
       shortLabel: 'مقایسه',
@@ -175,10 +187,20 @@ export const MacDock: React.FC<MacDockProps> = ({
       label: 'محله‌ها',
       shortLabel: 'محله‌ها',
       icon: MapPin,
-      gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600',
+      gradient: 'bg-gradient-to-br from-emerald-500 to-green-600',
       path: '/neighborhoods',
       active: location.pathname === '/neighborhoods',
       onClick: () => navigate('/neighborhoods'),
+    },
+    {
+      id: 'account',
+      label: 'حساب و پنل کاربری',
+      shortLabel: 'پنل',
+      icon: User,
+      gradient: 'bg-gradient-to-br from-blue-600 to-indigo-700',
+      path: '/account',
+      active: location.pathname === '/account',
+      onClick: () => navigate('/account'),
     },
     {
       id: 'spotlight',
@@ -200,8 +222,9 @@ export const MacDock: React.FC<MacDockProps> = ({
     },
   ];
 
-  // Mobile bottom tab bar excludes Spotlight (available in top bar) to stay spacious
-  const mobileTabs = items.filter((item) => item.id !== 'spotlight');
+  // Mobile bottom tab bar shows the 6 core items so labels stay comfortable on narrow phones
+  const mobileTabIds = new Set(['home', 'map', 'comparison', 'calculators', 'account', 'chatbot']);
+  const mobileTabs = items.filter((item) => mobileTabIds.has(item.id));
 
   return (
     <>

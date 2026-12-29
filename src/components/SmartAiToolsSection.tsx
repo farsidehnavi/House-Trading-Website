@@ -13,7 +13,6 @@ import {
 import {
   NEIGHBORHOOD_OPTIONS,
   PROPERTY_TYPE_LABELS,
-  SAMPLE_LISTINGS,
 } from '../data/sampleListings';
 import { Neighborhood, PropertyListing, PropertyType } from '../types/realEstate';
 import {
@@ -30,6 +29,7 @@ type AiToolTab = 'matcher' | 'legal' | 'adgen';
 type AdTone = 'luxury' | 'social' | 'investment';
 
 interface SmartAiToolsSectionProps {
+  listings: PropertyListing[];
   onSelectListing: (listing: PropertyListing) => void;
 }
 
@@ -219,13 +219,14 @@ function analyzeLegalInput(rawText: string): LegalAnalysisResult {
 }
 
 export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
+  listings,
   onSelectListing,
 }) => {
   const [activeTab, setActiveTab] = useState<AiToolTab>('matcher');
   const [isExpanded, setIsExpanded] = useState(false);
 
   // --- Tab 1: Smart Matcher State ---
-  const [matcherBudgetInput, setMatcherBudgetInput] = useState('35');
+  const [matcherBudgetInput, setMatcherBudgetInput] = useState('22');
   const [matcherNeighborhood, setMatcherNeighborhood] = useState<Neighborhood | 'all'>('all');
   const [matcherType, setMatcherType] = useState<PropertyType | 'all'>('all');
   const [matcherMinAreaInput, setMatcherMinAreaInput] = useState('140');
@@ -237,12 +238,12 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
 
   // --- Tab 3: Auto-Listing Generator State ---
   const [adType, setAdType] = useState<PropertyType>('apartment');
-  const [adNeighborhood, setAdNeighborhood] = useState<Neighborhood>('سعادت‌آباد');
+  const [adNeighborhood, setAdNeighborhood] = useState<Neighborhood>('چهارباغ بالا و جلفا');
   const [adAreaInput, setAdAreaInput] = useState('145');
   const [adFloorInput, setAdFloorInput] = useState('4');
   const [adBedrooms, setAdBedrooms] = useState(3);
   const [adYearBuiltInput, setAdYearBuiltInput] = useState('1402');
-  const [adPriceBillionInput, setAdPriceBillionInput] = useState('24');
+  const [adPriceBillionInput, setAdPriceBillionInput] = useState('16');
   const [adTone, setAdTone] = useState<AdTone>('luxury');
   const [adFeatures, setAdFeatures] = useState<string[]>([
     'نورگیر جنوبی',
@@ -258,7 +259,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
     const budgetToman = Math.max(1, parseNumericInput(matcherBudgetInput)) * 1_000_000_000;
     const minArea = Math.max(0, parseNumericInput(matcherMinAreaInput));
 
-    return SAMPLE_LISTINGS.map((listing) => {
+    return listings.map((listing) => {
       let score = 0;
       const reasons: string[] = [];
 
@@ -330,6 +331,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
       .sort((a, b) => b.score - a.score)
       .slice(0, 3);
   }, [
+    listings,
     matcherBudgetInput,
     matcherNeighborhood,
     matcherType,
@@ -462,7 +464,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
 
   const handleResetActiveTool = () => {
     if (activeTab === 'matcher') {
-      setMatcherBudgetInput('35');
+      setMatcherBudgetInput('22');
       setMatcherNeighborhood('all');
       setMatcherType('all');
       setMatcherMinAreaInput('140');
@@ -472,12 +474,12 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
       setSubmittedLegalText(LEGAL_PRESETS[0].text);
     } else {
       setAdType('apartment');
-      setAdNeighborhood('سعادت‌آباد');
+      setAdNeighborhood('چهارباغ بالا و جلفا');
       setAdAreaInput('145');
       setAdFloorInput('4');
       setAdBedrooms(3);
       setAdYearBuiltInput('1402');
-      setAdPriceBillionInput('24');
+      setAdPriceBillionInput('16');
       setAdTone('luxury');
       setAdFeatures(['نورگیر جنوبی', 'پارکینگ سندی', 'آسانسور', 'سند تک‌برگ']);
     }
@@ -565,7 +567,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                     className="w-full h-11 px-3.5 text-base sm:text-sm glass-input rounded-xl tabular-nums"
                   />
                   <div className="flex flex-wrap gap-1.5 mt-2">
-                    {[15, 30, 45, 65].map((preset) => (
+                    {[10, 18, 28, 45].map((preset) => (
                       <button
                         key={preset}
                         type="button"
@@ -688,7 +690,7 @@ export const SmartAiToolsSection: React.FC<SmartAiToolsSectionProps> = ({
                     برترین فایل‌های منطبق با معیارهای شما
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                    نمایش ۳ پیشنهاد اول از {formatPersianNumber(SAMPLE_LISTINGS.length)} ملک
+                    نمایش {formatPersianNumber(matchedResults.length)} پیشنهاد اول از {formatPersianNumber(listings.length)} ملک
                   </span>
                 </div>
 
